@@ -1,0 +1,139 @@
+name: Gqrx qualification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gqrx-qualification.yml"
+      - "gqrx-1336/TARGET_REF"
+      - "gqrx-1336/ci/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-build:
+    name: Linux ${{ matrix.image }} / ${{ matrix.backend }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+      env:
+        DEBIAN_FRONTEND: noninteractive
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:20.04", "ubuntu:24.04"]
+        backend: ["Pulseaudio", "Portaudio", "Gr-audio"]
+    steps:
+      - name: Install base tools
+        run: |
+          apt-get update -qq
+          apt-get install -y git ca-certificates cmake make pkg-config
+      - name: Checkout mission register
+        uses: actions/checkout@v7
+        with:
+          path: mission
+      - name: Read target ref
+        id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="$(tr -d '\r\n ' < mission/gqrx-1336/TARGET_REF)"
+          test -n "$ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          printf 'target_ref=%s\n' "$ref" | tee target-ref.txt
+      - name: Checkout Gqrx target
+        uses: actions/checkout@v7
+        with:
+          repository: aprashnasuraj2-dev/gqrx
+          ref: ${{ steps.target.outputs.ref }}
+          path: gqrx
+          fetch-depth: 0
+      - name: Install build dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y \
+            libboost-dev \
+            libpulse-dev \
+            portaudio19-dev \
+            libsndfile-dev \
+            liblog4cpp5-dev \
+            gnuradio-dev \
+            gr-osmosdr \
+            liborc-0.4-dev \
+            appstream \
+            desktop-file-utils
+      - name: Install Qt5
+        if: matrix.image == 'ubuntu:20.04'
+        run: |
+          apt-get install -y qt5-default libqt5svg5-dev
+      - name: Install Qt6
+        if: matrix.image == 'ubuntu:24.04'
+        run: |
+          apt-get install -y qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev
+      - name: Record provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            date -u
+            cat /etc/os-release
+            cmake --version
+            c++ --version
+            git -C gqrx status --porcelain
+            printf 'HEAD='; git -C gqrx rev-parse HEAD
+            printf 'TREE='; git -C gqrx rev-parse 'HEAD^{tree}'
+            printf 'BACKEND=%s\n' "${{ matrix.backend }}"
+            pkg-config --modversion gnuradio-runtime || true
+            pkg-config --modversion gnuradio-osmosdr || true
+            qmake --version || true
+            qmake6 --version || true
+          } | tee provenance.txt
+          test -z "$(git -C gqrx status --porcelain)"
+      - name: Configure
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S gqrx -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLINUX_AUDIO_BACKEND:STRING=${{ matrix.backend }} 2>&1 | tee configure.log
+      - name: Compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --build build --parallel 4 2>&1 | tee build.log
+      - name: Inventory and run tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ctest --test-dir build -N 2>&1 | tee test-inventory.log
+          if grep -Eq 'Total Tests: 0$' test-inventory.log; then
+            echo "NO_REGISTERED_TESTS=1" | tee test-result.txt
+          else
+            ctest --test-dir build --output-on-failure --no-tests=error 2>&1 | tee test-run.log
+            echo "TESTS_EXECUTED=1" | tee test-result.txt
+          fi
+      - name: Validate metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          desktop-file-validate gqrx/dk.gqrx.gqrx.desktop
+          if [ "${{ matrix.image }}" = "ubuntu:24.04" ]; then
+            appstreamcli validate --no-net gqrx/dk.gqrx.gqrx.appdata.xml
+          fi
+      - name: Package evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          cp -f target-ref.txt provenance.txt configure.log build.log test-inventory.log test-result.txt evidence/ 2>/dev/null || true
+          cp -f test-run.log evidence/ 2>/dev/null || true
+          sha256sum evidence/* > evidence/SHA256SUMS 2>/dev/null || true
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gqrx-qualification-${{ matrix.image }}-${{ matrix.backend }}-${{ github.run_id }}
+          path: evidence
+          if-no-files-found: error
