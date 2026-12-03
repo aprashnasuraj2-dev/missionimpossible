@@ -248,8 +248,10 @@ jobs:
             sleep .1
           done
           test -n "$WINDOW_ID"
-          xdotool windowactivate --sync "$WINDOW_ID"
-          xdotool key --window "$WINDOW_ID" --clearmodifiers alt+F4
+          # Xvfb has no window manager, so windowactivate is not a valid shutdown
+          # oracle. Send Gqrx's own Ctrl+Q shortcut directly to its top-level
+          # window and require the application to run its normal close path.
+          xdotool key --window "$WINDOW_ID" --clearmodifiers ctrl+q
 
           set +e
           for i in $(seq 1 100); do
@@ -261,6 +263,8 @@ jobs:
           set -e
           printf 'gqrx_exit=%s\n' "$GQRX_EXIT" | tee process-exit.txt
           test "$GQRX_EXIT" -eq 0
+          grep -Fx 'crashed=false' "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf"
+          cp "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf" clean-shutdown.conf
           GQRX_PID=""
 
       - name: Package raw runtime evidence
@@ -273,7 +277,7 @@ jobs:
             pulse-info.txt pulse-module.txt pulse-default-sink.txt x-display.txt \
             xvfb.log gqrx-runtime.log remote-probe.log remote-trace.json \
             iq-files.txt iq-sha256.txt \
-            wav-files.txt wav-sha256.txt wav-file-info.txt process-exit.txt \
+            wav-files.txt wav-sha256.txt wav-file-info.txt process-exit.txt clean-shutdown.conf \
             runtime-evidence/ 2>/dev/null || true
           cp -f "$RUNNER_TEMP/gqrx-fixture"/baseline-*.conf runtime-evidence/ 2>/dev/null || true
           cp -f "$RUNNER_TEMP/gqrx-fixture"/iq-recordings/*.raw runtime-evidence/ 2>/dev/null || true
