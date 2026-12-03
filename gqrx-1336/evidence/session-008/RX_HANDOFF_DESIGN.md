@@ -106,3 +106,33 @@ If PTT later normalizes `input_devstr`, it could acquire radio A for TX even tho
 A second counterexample exists for sample-rate truth. `receiver::set_input_rate()` catches a hardware setter failure or zero return and, for compatibility with historical/null-source behavior, assigns the requested value to `d_input_rate` so downstream DSP can continue. Consequently `d_input_rate` is not always proof of the actual hardware rate. PTT preflight must read `src->get_sample_rate()` and reject handoff when that actual rate materially disagrees with the software rate used by the retained RX graph. Reacquisition must likewise use verified readback before reconnecting the graph.
 
 For center frequency, `set_rf_freq()` stores the request and calls `set_center_freq()` without immediate readback, while `get_rf_freq()` refreshes from the source. Handoff snapshot therefore uses the source readback and treats it as the value to preserve.
+
+
+## Direct-source topology bug discovered during adapter qualification
+
+Pinned/current receiver logic exposes a concrete graph inconsistency when IQ recording is active.
+
+At decimation 1, the live source has:
+- `src -> iq_swap`
+- `src -> iq_sink` when IQ recording is active.
+
+However, the current `set_input_device()` and `set_input_decim()` source-detach paths only disconnect `src -> iq_swap`. They do not detach the direct recorder edge before source destruction/topology change. Likewise, when decimation changes across the 1/<2 boundary, the recorder producer is not explicitly moved between `src` and `input_decim`.
+
+Engineering consequence:
+- a source-switch or decimation change during IQ recording can leave the recorder attached to the old source/topology;
+- a TX release path that copied the same detach logic would be unsafe;
+- source switching and TX handoff need one shared definition of the input-chain edges.
+
+The preferred production refactor is a pair of internal receiver helpers that disconnect/reconnect the whole input chain for the current `d_decim` and `d_recording_iq` state. For decimation >=2 this includes `src -> input_decim`, `input_decim -> iq_swap`, and, when active, `input_decim -> iq_sink`. For decimation 1 it includes `src -> iq_swap` and, when active, `src -> iq_sink`.
+
+The old GNU Radio <3.8.2 close workaround may temporarily bypass the decimator with a dummy source, but it must never feed the recorder. The recorder edge therefore remains detached during the workaround and is restored only when the real source/topology has been rebuilt.
+
+Required regression:
+1. start deterministic file RX at decimation 1;
+2. start IQ recording;
+3. switch source and verify recording continues from the new source;
+4. change decimation to >=2 and back to 1 while recording, verifying graph continuity and file growth;
+5. stop recording and prove clean shutdown;
+6. repeat source release/reacquire once the TX handoff seam exists.
+
+This remains software lifecycle evidence only; it does not validate RF hardware.
