@@ -8,12 +8,10 @@ def write_iq(path, tone_hz, rate, seconds):
             amp=0.55+0.30*math.sin(2.0*math.pi*tone_hz*i/rate)
             out.write(struct.pack("<ff", amp, 0.0))
 
-def write_cfg(path, iq, rate, center, wav_dir, iq_dir):
+def write_cfg(path, iq, rate, center, wav_dir, iq_dir, include_version=True):
     dev=f"file={iq.as_posix()},rate={rate},freq={center},repeat=true,throttle=true"
-    path.write_text(f"""[General]
-configversion=4
-crashed=false
-[input]
+    version = "configversion=4\\n" if include_version else ""
+    path.write_text(f"""[General]\n{version}crashed=false\n[input]
 device="{dev}"
 sample_rate={rate}
 frequency={center}
@@ -51,5 +49,6 @@ def main():
     write_iq(two,2000.0,a.sample_rate,a.seconds)
     write_cfg(out/"baseline-a.conf",one,a.sample_rate,a.center_hz,wav_dir,iq_dir)
     write_cfg(out/"baseline-b.conf",two,a.sample_rate,a.center_hz,wav_dir,iq_dir)
+    write_cfg(out/"legacy-missing-version.conf",one,a.sample_rate,a.center_hz,wav_dir,iq_dir, include_version=False)
     print(f"generated {one.stat().st_size} bytes per IQ fixture; samples={int(a.sample_rate*a.seconds)}")
 if __name__=="__main__": main()
