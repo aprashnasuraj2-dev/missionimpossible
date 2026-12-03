@@ -19,7 +19,7 @@ TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping me
 TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
 TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
 TX-04	Required	NFM	Deviation and occupied bandwidth measurements	PASS_SOFTWARE
-TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	NOT_RUN
+TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	PARTIAL
 TX-06	Required	Gain validation	Finite/range checks and clipping behavior	NOT_RUN
 TX-07	Required	Epoch isolation	Distinct audio fixtures, no stale sample replay in software	NOT_RUN
 DEV-01	Required	USRP via UHD	Exact selection, real sink build; conducted physical qualification separate	NOT_RUN
@@ -46,7 +46,7 @@ LIFE-02	Required	Transitions	Repeated successful/failed cycles and invariant tra
 LIFE-03	Required	Exceptions	Inject each acquire/start/stop/release/restore failure	PARTIAL
 LIFE-04	Required	Audio loss/timeout	Cancel TX, recover or lock out with explicit fault	NOT_RUN
 LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy use	PARTIAL
-LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	NOT_RUN
+LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	PARTIAL
 LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	PARTIAL
 LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	PARTIAL
 LIFE-09	Required	Device-specific settling/padding	Per-device measured start/end conditioning; no universal unvalidated silence/delay constant; stale tail never reappears	NOT_RUN

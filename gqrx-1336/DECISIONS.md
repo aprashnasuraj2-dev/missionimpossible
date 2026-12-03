@@ -56,3 +56,8 @@ D039 Never call `osmosdr::sink::make()` with an empty or unrecognized backend de
 D040 Device discovery already preserves machine identity separately from UI labels. `CIoConfig` gets `osmosdr::device::find()`, removes only `label`, serializes the remaining device address, exposes it as `input/device`, and saves the exact edit text. TX qualification may therefore parse the actual configured RX descriptor; it must not infer identity from the display label.
 
 D041 Fail closed on mixed backend markers across the full RX backend namespace, not only multiple sink-capable markers. A descriptor containing an RX-only marker plus a TX-capable marker (for example `rtl=0,hackrf=<serial>`) is ambiguous and must be denied even though gr-osmosdr's sink selection could choose the TX-capable key.
+
+
+D042 Keep the qualified AM/USB/LSB/NFM modulation domain at 48 kHz and perform device-rate conversion on complex baseband after modulation. The 257-tap Hilbert software measurements meet the 300 Hz SSB edge at 48 kHz; moving the same filter directly to MHz-class rates would not preserve that qualification.
+
+D043 A green finite-source resampler test is not proof of burst completeness. Run 47044414830 showed a concrete 96 kHz counterexample: 9,600 input audio samples imply 19,200 output samples at 2× rate, but the finite GNU Radio graph produced 16,384 before completion, a 2,816-sample / 14.67% deficit. PTT teardown must therefore implement an explicit bounded drain/flush phase and measure epoch boundaries; GNU Radio graph stop/wait is not treated as a resampler flush.

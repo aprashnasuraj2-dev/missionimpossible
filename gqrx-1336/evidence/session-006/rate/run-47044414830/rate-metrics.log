@@ -1,0 +1,5 @@
+rate_hz=48000 output_samples=9600 expected_samples=9600 count_error=0 sideband_suppression_db=63.9679 carrier_suppression_db=326.098
+rate_hz=96000 output_samples=16384 expected_samples=19200 count_error=2816 sideband_suppression_db=53.1427 carrier_suppression_db=49.8083
+rate_hz=480000 output_samples=94070 expected_samples=96000 count_error=1930 sideband_suppression_db=57.2955 carrier_suppression_db=60.769
+rate_hz=1.92e+06 output_samples=383520 expected_samples=384000 count_error=480 sideband_suppression_db=57.9579 carrier_suppression_db=59.3617
+rate_hz=2.4e+06 output_samples=477901 expected_samples=480000 count_error=2099 sideband_suppression_db=72.861 carrier_suppression_db=57.5679

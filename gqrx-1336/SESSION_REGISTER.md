@@ -131,3 +131,16 @@ Observed sanitizer metrics at the exact final SHA: AM depth 0.5, peak 1, sideban
 Acceptance consequence: TX-01 through TX-04 are PASS_SOFTWARE. This does not qualify rate conversion (TX-05), complete TX gain/device path, sink ownership, PTT, GUI/RPC, physical RF, device-specific settling/padding or RF-off. BUILD-01 and SAN-01 remain PARTIAL for the complete candidate. Exact durable run/artifact identifiers and representative raw excerpts are under `evidence/session-006/modulator/run-47043413211/`.
 
 Exact next work: implement and qualify post-modulation complex rate conversion from the fixed 48 kHz modulation domain to validated device sample rates, with deterministic spectral/reference checks and invalid-rate rejection, before constructing any hardware sink.
+
+
+### Session 006 continuation — post-modulation rate conversion and burst-tail discovery
+
+Production commit `7fedd50bbf47c37443bae69f5cc09f4ed36d4d80` links `tx_modulator.cpp` into the actual Gqrx source registry and adds `tx_baseband`, which keeps modulation at 48 kHz then uses Gqrx's existing complex PFB resampler to reach the requested output rate. This also corrects a system-integration gap discovered during review: the previously qualified modulator CTest compiled its source directly, while the Gqrx application source registry did not yet contain it.
+
+Qualification run `47044414830` completed successfully across Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAudio/Gr-audio plus ASan+UBSan, with exactly five CTests. Steady-state USB spectral behavior remained above the 40 dB sideband/carrier guards at 48 kHz, 96 kHz, 480 kHz, 1.92 MHz and 2.4 MHz.
+
+The same run exposed a burst-boundary defect that prevents TX-05 from being marked complete. For a finite 9,600-sample audio vector, observed output counts were: 9,600 at 48 kHz (expected 9,600), 16,384 at 96 kHz (expected 19,200; deficit 2,816 / 14.67%), 94,070 at 480 kHz (expected 96,000; deficit 1,930 / 2.01%), 383,520 at 1.92 MHz (expected 384,000; deficit 480 / 0.125%), and 477,901 at 2.4 MHz (expected 480,000; deficit 2,099 / 0.437%). This is concrete software evidence aligned with the maintainer's dropped-end-samples concern.
+
+Acceptance consequence: TX-05 is PARTIAL, not pass. LIFE-06 is PARTIAL because a deterministic dropped-tail counterexample now exists, but marker continuity, latency distributions and the eventual drain policy are not yet qualified. No hardware/RF conclusion changes.
+
+Exact next work: replace implicit EOF/stop semantics with an explicit TX epoch drain protocol that stops accepting new audio, emits a bounded flushing tail through modulation/resampling, proves no old-epoch samples survive into the next key, and only then permits sink stop/release.

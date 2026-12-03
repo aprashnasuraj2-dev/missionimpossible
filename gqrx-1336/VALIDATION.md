@@ -64,3 +64,10 @@ Hosted qualification passed Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAud
 - Sanitizer: all four tests passed; no AddressSanitizer or UndefinedBehaviorSanitizer finding appears in the inspected log.
 
 These are software-baseband measurements at the 48 kHz modulation domain. They are not RF measurements, do not qualify any SDR sink, and do not prove device T/R latency, stale driver buffers, harmonic filtering or actual RF-off.
+
+
+## Session 006 rate conversion — run 47044414830
+
+Candidate `7fedd50bbf47c37443bae69f5cc09f4ed36d4d80` full-built on the 12-cell Linux Qt5/Qt6 × audio-backend matrix and passed five CTests plus ASan+UBSan. The rate converter preserved the 1 kHz USB reference with >40 dB opposite-sideband and carrier suppression at every tested rate: 48 kHz, 96 kHz, 480 kHz, 1.92 MHz and 2.4 MHz.
+
+However, finite-input output counts prove that scheduler/filter completion is not an implicit burst drain. The worst observed case is 96 kHz: 16,384 actual vs 19,200 nominal output samples, 2,816 missing (14.67%). Therefore this run is positive steady-state rate-conversion evidence but negative burst-boundary evidence. It must not be cited as proof that PTT release preserves all final audio samples.
