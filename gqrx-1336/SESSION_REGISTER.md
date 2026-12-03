@@ -11,3 +11,6 @@ Exit: P0 partial, P1 locally blocked, P2 preliminary. Next Session 002: recheck 
 002 baseline and upstream audit; 003 RX lifecycle/related issue reproduction; 004 DSP; 005 ownership and TX lifecycle; 006 UI/protocol; 007 cross-platform and fault evidence; 008 hostile review; 009 handoff and human validation. Extend or split as evidence requires.
 ## Entry template
 Session/date/operator; actual human contribution; base/ending SHA/tree and clean status; acceptance IDs; commands and raw evidence locations; actual exit/test counts; decisions; failures and open risks; gate status; exact next action. Do not overwrite prior sessions; append corrections with provenance.
+
+## Session 001 migration addendum
+The four original evidence files were copied to evidence/session-001/ and their Git blob SHA-1 identifiers matched local git hash-object output exactly. See BLOB_MANIFEST.tsv. The connector-observations markdown remains a transcription, not raw shell output. Follow-up normalized PR timelines queried for all ten discovered PRs including #1478; none returned an argilo-authored entry. Separate exhaustive review-thread audit remains pending. No production code or branch changes and no new build or hardware verification. Management commit preceding this addendum: fc5d49fbb1760c54bf2df7748f9ae6d5b2893667.

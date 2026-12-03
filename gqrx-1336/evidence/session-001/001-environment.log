@@ -1,0 +1,71 @@
++ date -u
+Thu Dec  3 01:56:14 UTC 2026
++ cat /etc/os-release
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.3
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
++ id
+uid=0(root) gid=0(root) groups=0(root)
++ command -v git cmake c++ ninja pkg-config
+/usr/bin/git
+/usr/bin/cmake
+/usr/bin/c++
+/usr/bin/ninja
+/usr/bin/pkg-config
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion gnuradio-runtime
+Package gnuradio-runtime was not found in the pkg-config search path.
+Perhaps you should add the directory containing `gnuradio-runtime.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'gnuradio-runtime', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion gnuradio-osmosdr
+Package gnuradio-osmosdr was not found in the pkg-config search path.
+Perhaps you should add the directory containing `gnuradio-osmosdr.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'gnuradio-osmosdr', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion Qt5Core
+Package Qt5Core was not found in the pkg-config search path.
+Perhaps you should add the directory containing `Qt5Core.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'Qt5Core', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion Qt6Core
+Package Qt6Core was not found in the pkg-config search path.
+Perhaps you should add the directory containing `Qt6Core.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'Qt6Core', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion uhd
+Package uhd was not found in the pkg-config search path.
+Perhaps you should add the directory containing `uhd.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'uhd', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion libhackrf
+Package libhackrf was not found in the pkg-config search path.
+Perhaps you should add the directory containing `libhackrf.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'libhackrf', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion libiio
+Package libiio was not found in the pkg-config search path.
+Perhaps you should add the directory containing `libiio.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'libiio', required by 'virtual:world', not found
++ for p in gnuradio-runtime gnuradio-osmosdr Qt5Core Qt6Core uhd libhackrf libiio SoapySDR
++ pkg-config --modversion SoapySDR
+Package SoapySDR was not found in the pkg-config search path.
+Perhaps you should add the directory containing `SoapySDR.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'SoapySDR', required by 'virtual:world', not found
++ git ls-remote https://github.com/gqrx-sdr/gqrx.git refs/heads/master
+fatal: unable to access 'https://github.com/gqrx-sdr/gqrx.git/': Could not resolve host: github.com
