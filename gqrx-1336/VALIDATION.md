@@ -123,3 +123,16 @@ Strict run `47052718763` completed all 13 jobs successfully: the 12 Linux Qt/aud
 Production Build run `47052196590` also completed successfully for AppImage, macOS arm64, macOS x86_64 and Windows. The macOS x86_64 packaging log contains non-fatal codesign verification errors for an unsigned bundle/dependency even though the job succeeds; this is recorded rather than hidden.
 
 Qualification boundary: this promotes the current audio-prefill, owned-sink-block and side-effect-free-preflight increments. The complete RX↔TX runtime handoff, microphone capture, UI/RPC, and physical SDR behavior remain unimplemented or unverified.
+
+
+## Session 008 IQ source-topology runtime evidence
+
+Exact production candidate `dbe0bf3423063d33f24dfeba5954f675caf2b249` completed the dedicated real-receiver IQ-topology workflow successfully.
+
+Raw provenance in the workflow log records `candidate=dbe0bf3423063d33f24dfeba5954f675caf2b249`. The deterministic file-source test ran continuous IQ recording while switching source fixture A -> fixture B and changing decimation 1 -> 2 -> 1.
+
+The recorded raw IQ contained 501,715 complex samples. A 200 ms first window had 1 kHz envelope power `0.022500000140491593` versus approximately `1.68e-19` at 2 kHz. The final window had approximately `3.30e-33` at 1 kHz versus `0.02250000012478357` at 2 kHz. The analyzer therefore recorded:
+
+`IQ recorder producer migrated across source/decimation changes: PASS`
+
+This directly validates the source-edge migration that was missing from the baseline logic. It is software file-source evidence only, not physical SDR proof.

@@ -200,3 +200,8 @@ Live upstream `master` remains exactly the pinned base `5f5c9afc6f4d27eabdc45dcf
 Strict workflow run `47052718763` finished 13/13 successful jobs for exact production head `379eeac99f4d815b2f49b1ade767048f727a7da3`. Every raw job log contains the exact candidate SHA, exactly six discovered tests and six passing tests; the dedicated sanitizer job contains no ASan/UBSan diagnostic. Native Build run `47052196590` also succeeded on AppImage, Windows and both macOS architectures, with non-fatal unsigned-bundle codesign verification messages retained for macOS x86_64.
 
 Therefore `379eeac...` becomes the new fully software-qualified component candidate. This does not close runtime lifecycle, hardware, human-contribution or PR-readiness gates. The next production increment is the already-evidenced receiver descriptor-truth correction before implementing the transactional RX handoff.
+
+
+### Session 008 recorder-topology regression result
+
+The source-chain helper candidate `dbe0bf3423063d33f24dfeba5954f675caf2b249` passed both the live-descriptor regression and the new real-receiver IQ-topology runtime. The topology recording proved a 1 kHz fixture in the first window and 2 kHz fixture in the final window after A->B source switch and decimation 1->2->1, so the recorder follows the live producer rather than remaining attached to the old source. This closes the specific software topology defect discovered during TX handoff qualification; current later heads still require their own exact-head qualification.
