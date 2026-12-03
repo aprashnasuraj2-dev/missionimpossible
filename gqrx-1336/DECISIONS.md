@@ -1,15 +1,21 @@
 # Decisions
 D001 Records/evidence in missionimpossible/gqrx-1336; production only in fork. User direction.
 D002 Pin exact base and tree, rebase only with explicit requalification.
-D003 No unbuilt production changes. Local toolchain blocked; genuine hosted runner or connected host next.
-D004 Separate software and physical evidence; no inferred RF-off.
-D005 Identity fail-closed, selected device only; no autodiscovered fallback. Driver API verification pending.
-D006 Separate top blocks provisional; compare graph and ownership choices before human design approval.
+D003 Exact upstream base 5f5c9af has successful upstream CI across Linux Qt5/Qt6 audio backends, macOS and Windows. Local dependency-equipped Gqrx build remains unavailable; distinguish external exact-base build evidence from local testing.
+D004 Separate software and physical evidence; never infer physical RF-off from software state.
+D005 TX identity is fail-closed. osmosdr::sink::make must never receive an empty/ambiguous device string because gr-osmosdr otherwise enumerates and can select the first TX-capable device.
+D006 Architecture V2 uses two boundaries: (a) source-transport isolation from normal RX DSP rewiring to address #1445-class transport teardown; (b) explicit release/reacquire of the physical RX/TX device for half-duplex PTT. Source isolation alone does not solve HackRF ownership.
 D007 Optional features deferred; breadth means coherent issue closure, not feature bloat.
-D008 No fabricated author identity, DCO, tests, timing or history; documentation-only connector commit is allowed by explicit user request.
-D009 Explicit fault/lockout if TX stop or RX restoration uncertain; do not assert all failures successfully recover.
-D010 Eligibility unresolved; AI assistance disclosed; human must meaningfully design and implement.
-D011 #1445 strongest related candidate; reproduce causal shared graph problem; #1467 and #1442 conditional. Rejected unconditional omnibus PR because it raises regression and review costs.
-D012 Preserve other missionimpossible projects; additive subdirectory, no root README rewrite or existing workflow modification.
-D013 Public repo: publish no credentials/private device identifiers; preserve raw evidence separately and redact with explicit note when necessary.
-D014 No PR/comment/claim and no physical over-air testing. User performs qualified conducted validation.
+D008 No fabricated author identity, DCO, tests, timing, hardware results or review comments.
+D009 If TX stop/release or RX reacquisition is uncertain, enter FAULT/lockout rather than report RX restored. A software state is not proof of RF-off.
+D010 Eligibility unresolved; AI assistance must be disclosed and a human must make meaningful engineering contribution, understand the final diff and perform any personal sign-off.
+D011 #1445 remains the strongest adjacent candidate. #1467 has independently traced state/config defects but is conditional. #1442 is explicitly rejected from scope as intended behavior per maintainer.
+D012 Preserve other missionimpossible projects; additive project directory and one project-specific workflow only.
+D013 Public repo: publish no credentials/private device identifiers; retain provenance and hashes.
+D014 No PR/comment/claim and no over-the-air physical testing by this agent.
+D015 Do not copy competing PR code. Public approaches may identify failure modes, but implementation is derived from upstream/project APIs and independently tested.
+D016 Do not hard-code contest-sdr device-specific silence padding (HackRF 20 symbols, bladeRF 5, LimeSDR 80; USRP/Pluto none in that historical code). Treat these as historical validation variables, not portable constants.
+D017 Keep Gqrx's existing gr-osmosdr dependency model for TX if feasible: native UHD/HackRF sinks and generic Soapy sink can cover mandatory families. Avoid adding GNU Radio Soapy as a hard dependency solely for TX.
+D018 Stable TX identity must survive release/reacquire. Native HackRF must have a serial-bearing selector; UHD must have a stable serial/address selector; Soapy Pluto must have driver=plutosdr plus a stable locator such as URI/hostname/serial. Enumeration index alone (soapy=N) is insufficient.
+D019 Ring-buffer/state-machine prototype results are architecture evidence only. They do not qualify production Gqrx paths.
+D020 The #1467 value gain=-60 is the slider's internal tenths-of-dB representation of -6.0 dB; serialization itself is not the defect. The relevant defect is state application when QSlider::setValue does not emit because the requested value equals the current value.

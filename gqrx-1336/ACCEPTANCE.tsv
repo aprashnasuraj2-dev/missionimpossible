@@ -4,17 +4,17 @@ P0-02	Gate	Bounty open and eligibility	Live listing, exact restrictions, creator
 P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	PARTIAL
 P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	PARTIAL
 P0-05	Gate	Human contribution	Actual human design/implementation log and review	NOT_RUN
-P1-01	Gate	Qt5 baseline	Real configure/build/test logs	BLOCKED
-P1-02	Gate	Qt6 baseline	Real configure/build/test logs	BLOCKED
-P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	NOT_RUN
+P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PARTIAL
+P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PARTIAL
+P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PARTIAL
 P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	NOT_RUN
-P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	NOT_RUN
-P1-06	Gate	Adjacent reproducers	Per-issue steps, actual outcome, root cause evidence	NOT_RUN
-ARC-01	Gate	Lifecycle call graph	Ownership, locks, callback lifetime and cancellation map	NOT_RUN
-ARC-02	Gate	Driver feasibility	Installed headers, libraries, sink factories, supported args	NOT_RUN
+P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	PARTIAL
+P1-06	Gate	Adjacent reproducers	Per-issue steps, actual outcome, root cause evidence	PARTIAL
+ARC-01	Gate	Lifecycle call graph	Ownership, locks, callback lifetime and cancellation map	PARTIAL
+ARC-02	Gate	Driver feasibility	Installed headers, libraries, sink factories, supported args	PARTIAL
 ARC-03	Gate	Shared vs separate graph	Design tradeoff and human approval	PARTIAL
-ARC-04	Gate	Bounded queues	Document maximum bytes/time per queue and backpressure policy	NOT_RUN
-ARC-05	Gate	Identity invariants	One selected device, no default fallback, explicit fault state	NOT_RUN
+ARC-04	Gate	Bounded queues	Document maximum bytes/time per queue and backpressure policy	PARTIAL
+ARC-05	Gate	Identity invariants	One selected device, no default fallback, explicit fault state	PARTIAL
 TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping metrics	NOT_RUN
 TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
 TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
@@ -42,24 +42,24 @@ RPC-02	Required	Supported levels	Correct units/ranges and unsupported errors	NOT
 RPC-03	Required	Ownership arbitration	Local/remote contention, disconnect and cancellation	NOT_RUN
 RPC-04	Required	Existing protocol	Regression of RX commands and replies	NOT_RUN
 LIFE-01	Required	Startup/shutdown	No spontaneous TX; window close during TX tests	NOT_RUN
-LIFE-02	Required	Transitions	Repeated successful/failed cycles and invariant trace	NOT_RUN
-LIFE-03	Required	Exceptions	Inject each acquire/start/stop/release/restore failure	NOT_RUN
+LIFE-02	Required	Transitions	Repeated successful/failed cycles and invariant trace	PARTIAL
+LIFE-03	Required	Exceptions	Inject each acquire/start/stop/release/restore failure	PARTIAL
 LIFE-04	Required	Audio loss/timeout	Cancel TX, recover or lock out with explicit fault	NOT_RUN
 LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy use	NOT_RUN
 LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	NOT_RUN
-LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	NOT_RUN
-LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	NOT_RUN
+LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	PARTIAL
+LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	PARTIAL
 REG-01	Required	RX state restoration	Frequency, mode, filter, gain, audio, run state vs baseline	NOT_RUN
 REG-02	Required	Recording/streaming	WAV, I/Q and UDP behavior; document during TX policy	NOT_RUN
 REG-03	Required	RX-only paths	No additional hardware acquisition, regressions or UI controls	NOT_RUN
-ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	NOT_RUN
-ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	NOT_RUN
-ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	NOT_RUN
-ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	NOT_RUN
-ISS-1442-01	Candidate	Remote frequency semantics	Distinguish tuning offset from intended center behavior	NOT_RUN
-BUILD-01	Required	Portable candidate	Exact Qt/GNU Radio/platform matrix and failures/skips	NOT_RUN
-SAN-01	Required	ASan/UBSan	Real TX path test logs; no unexplained findings	NOT_RUN
-SAN-02	Conditional	TSan	Supported runner, known third-party findings separated	NOT_RUN
+ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	PARTIAL
+ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	PARTIAL
+ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	PARTIAL
+ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	PARTIAL
+ISS-1442-01	Candidate	Remote frequency semantics	Distinguish tuning offset from intended center behavior	DEFERRED
+BUILD-01	Required	Portable candidate	Exact Qt/GNU Radio/platform matrix and failures/skips	PARTIAL
+SAN-01	Required	ASan/UBSan	Real TX path test logs; no unexplained findings	PARTIAL
+SAN-02	Conditional	TSan	Supported runner, known third-party findings separated	PARTIAL
 REV-01	Gate	Hostile review	All high-severity findings fixed or blocked	NOT_RUN
 REV-02	Gate	Minimal diff and attribution	Per-commit proof, style/license audit	NOT_RUN
 HW-01	Gate	USRP physical	Conducted RF capture and device-specific measured T/R behavior	NOT_RUN
