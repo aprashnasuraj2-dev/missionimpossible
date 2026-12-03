@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/gqrx-baseline-runtime.yml"
       - "gqrx-1336/evidence/session-002/fixtures/**"
+      - "gqrx-1336/evidence/session-002/harness/**"
   workflow_dispatch:
 
 permissions:
@@ -65,6 +66,7 @@ jobs:
           set -euo pipefail
           cmake -S gqrx -B build \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio 2>&1 | tee configure.log
           cmake --build build --parallel 4 2>&1 | tee build.log
           test -x build/src/gqrx
@@ -272,6 +274,155 @@ jobs:
           cp "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf" clean-shutdown.conf
           GQRX_PID=""
 
+      - name: Exercise source switching, FFT, UDP and Save As baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DISPLAY=:100
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime-harness"
+          mkdir -p "$XDG_RUNTIME_DIR" extended-evidence extended-events
+          chmod 700 "$XDG_RUNTIME_DIR"
+
+          cleanup_harness() {
+            set +e
+            if [ -n "${SAVE_PID:-}" ] && kill -0 "$SAVE_PID" 2>/dev/null; then
+              kill "$SAVE_PID" 2>/dev/null || true
+              wait "$SAVE_PID" 2>/dev/null || true
+            fi
+            if [ -n "${XVFB2_PID:-}" ]; then
+              kill "$XVFB2_PID" 2>/dev/null || true
+            fi
+            pulseaudio --kill 2>/dev/null || true
+          }
+          trap cleanup_harness EXIT
+
+          Xvfb :100 -screen 0 1280x800x24 >extended-evidence/xvfb-harness.log 2>&1 &
+          XVFB2_PID=$!
+          for i in $(seq 1 100); do
+            if xdotool getmouselocation --shell >/dev/null 2>&1; then break; fi
+            sleep .1
+          done
+          xdotool getmouselocation --shell >extended-evidence/x-display-harness.txt
+
+          pulseaudio --start --exit-idle-time=-1
+          for i in $(seq 1 50); do
+            if pactl info >extended-evidence/pulse-info-harness.txt 2>&1; then break; fi
+            sleep .1
+          done
+          pactl load-module module-null-sink sink_name=gqrx_ci2 sink_properties=device.description=GqrxCI2             >extended-evidence/pulse-module-harness.txt
+          pactl set-default-sink gqrx_ci2
+          test "$(pactl get-default-sink)" = "gqrx_ci2"
+
+          python3 mission/gqrx-1336/evidence/session-002/harness/build_driver.py             --build build             --source mission/gqrx-1336/evidence/session-002/harness/receiver_baseline_driver.cpp             --output "$PWD/receiver_baseline_driver"
+          python3 mission/gqrx-1336/evidence/session-002/harness/build_driver.py             --build build             --source mission/gqrx-1336/evidence/session-002/harness/mainwindow_save_driver.cpp             --output "$PWD/mainwindow_save_driver"
+          cp receiver_baseline_driver.* extended-evidence/ 2>/dev/null || true
+          cp mainwindow_save_driver.* extended-evidence/ 2>/dev/null || true
+
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py             --seconds 5 --out extended-evidence/udp-capture.json             >extended-evidence/udp-capture.log 2>&1 &
+          UDP_PID=$!
+
+          set +e
+          "$PWD/receiver_baseline_driver"             "$RUNNER_TEMP/gqrx-fixture/am_1khz.cf32"             "$RUNNER_TEMP/gqrx-fixture/am_2khz.cf32"             "$PWD/extended-evidence" 7355             >extended-evidence/receiver-driver.log 2>&1
+          RECEIVER_EXIT=$?
+          set -e
+          printf 'receiver_driver_exit=%s\n' "$RECEIVER_EXIT" | tee extended-evidence/receiver-driver-exit.txt
+          test "$RECEIVER_EXIT" -eq 0
+          wait "$UDP_PID"
+
+          python3 - <<'PY'
+          import json, math, pathlib
+          root=pathlib.Path("extended-evidence")
+          udp=json.loads((root/"udp-capture.json").read_text())
+          assert udp["packets"] > 0, udp
+          assert udp["bytes"] > 0, udp
+          assert max(udp["sizes"]) <= 1024, max(udp["sizes"])
+          print(f"udp packets={udp['packets']} bytes={udp['bytes']} max_packet={max(udp['sizes'])}")
+
+          def load(name):
+              vals=[]
+              for line in (root/name).read_text().splitlines():
+                  _,v=line.split("\t")
+                  v=float(v)
+                  assert math.isfinite(v)
+                  vals.append(v)
+              assert len(vals)==8192, len(vals)
+              return vals
+          def tone(v,hz):
+              n=len(v); c=n//2; k=round(hz*n/240000.0)
+              return max(v[c+k-3:c+k+4] + v[c-k-3:c-k+4])
+          rows={}
+          for name,expected in [("fft-a.tsv",1000),("fft-b.tsv",2000),("fft-a2.tsv",1000)]:
+              v=load(name)
+              p1=tone(v,1000); p2=tone(v,2000)
+              rows[name]={"p1k":p1,"p2k":p2,"expected_hz":expected}
+              if expected==1000:
+                  assert p1 > p2*10, (name,p1,p2)
+              else:
+                  assert p2 > p1*10, (name,p1,p2)
+          (root/"fft-verdict.json").write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows,indent=2))
+          print("source switch + FFT + UDP assertions: PASS")
+          PY
+
+          SAVE_AS="$RUNNER_TEMP/gqrx-fixture/save-as.conf"
+          "$PWD/mainwindow_save_driver"             "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf"             "$SAVE_AS" "$PWD/extended-events"             >extended-evidence/save-driver.log 2>&1 &
+          SAVE_PID=$!
+
+          wait_marker() {
+            local f="$1"
+            for i in $(seq 1 200); do
+              [ -f "$f" ] && return 0
+              if ! kill -0 "$SAVE_PID" 2>/dev/null; then
+                echo "driver exited before marker $f" >&2
+                return 1
+              fi
+              sleep .1
+            done
+            echo "timeout waiting for marker $f" >&2
+            return 1
+          }
+
+          wait_marker "$PWD/extended-events/stage-1-ready"
+          for i in $(seq 1 100); do
+            if python3 mission/gqrx-1336/evidence/session-002/harness/remote_state.py                  --configure --out extended-evidence/before-save.json                  >extended-evidence/before-save.log 2>&1; then
+              break
+            fi
+            sleep .1
+          done
+          test -s extended-evidence/before-save.json
+
+          touch "$PWD/extended-events/stage-1-go"
+          wait_marker "$PWD/extended-events/stage-2-save-done"
+          grep -Fx 'save_ok=1' "$PWD/extended-events/stage-2-save-done"
+          python3 mission/gqrx-1336/evidence/session-002/harness/remote_state.py             --out extended-evidence/after-save.json             >extended-evidence/after-save.log 2>&1
+          test -f "$SAVE_AS"
+          cp "$SAVE_AS" extended-evidence/save-as.conf
+
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path("extended-evidence")
+          before=json.loads((root/"before-save.json").read_text())
+          after=json.loads((root/"after-save.json").read_text())
+          def norm(rows):
+              return {r["cmd"]:r["reply"] for r in rows if r["cmd"] in {"u DSP","f","m","l AF"}}
+          b=norm(before); a=norm(after)
+          verdict={"before":b,"after":a,"preserved":b==a}
+          (root/"save-as-verdict.json").write_text(json.dumps(verdict,indent=2))
+          print(json.dumps(verdict,indent=2))
+          PY
+
+          touch "$PWD/extended-events/stage-2-go"
+          set +e
+          wait "$SAVE_PID"
+          SAVE_EXIT=$?
+          set -e
+          SAVE_PID=""
+          printf 'save_driver_exit=%s\n' "$SAVE_EXIT" | tee extended-evidence/save-driver-exit.txt
+          test "$SAVE_EXIT" -eq 0
+          cp -a extended-events extended-evidence/
+          grep -Fx 'crashed=false' "$SAVE_AS"
+          echo "extended baseline sequence: COMPLETE"
+
       - name: Package raw runtime evidence
         if: always()
         run: |
@@ -287,6 +438,7 @@ jobs:
           cp -f "$RUNNER_TEMP/gqrx-fixture"/baseline-*.conf runtime-evidence/ 2>/dev/null || true
           cp -f "$RUNNER_TEMP/gqrx-fixture"/iq-recordings/*.raw runtime-evidence/ 2>/dev/null || true
           cp -f "$RUNNER_TEMP/gqrx-fixture"/recordings/*.wav runtime-evidence/ 2>/dev/null || true
+          cp -a extended-evidence runtime-evidence/ 2>/dev/null || true
           sha256sum runtime-evidence/* >runtime-evidence/SHA256SUMS 2>/dev/null || true
 
       - name: Upload raw runtime evidence
