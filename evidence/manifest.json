@@ -1,0 +1,28 @@
+{
+  "project": "GmsCore RCS / TS.43 engineering evidence",
+  "production_candidate": {
+    "sha": "fc410845122022d379665bdf0c963147c785f57a",
+    "tree": "4556fd5554cb703edb17ec92eac7f8cff93e6f1b"
+  },
+  "upstream_integration": {
+    "pull_request": 4059,
+    "head_sha": "288b12eca0d2487e232c2722d217b7dcca8eabf4",
+    "tree": "18a18d12522c9bf9b9f10d61a44256539fa590d2"
+  },
+  "transport_patch": {
+    "baseline_sha": "d66138ba5714a5b1d87646c83cff6a11f6261d1e",
+    "final_sha": "fc410845122022d379665bdf0c963147c785f57a",
+    "sha256": "ba11162a6f1a11efef6adbaa5f15261b7a2bb247fcda96316fe3cc990a49e915"
+  },
+  "forward_lineage_qualification": {
+    "head_sha": "18a4c216b0b3178006727e16f8ac34e5ecc51aa4",
+    "patched_tree": "956008a867b7c735db37d6247e77a3db8b72a141",
+    "tests": 147,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_error_count_baseline": 7,
+    "lint_error_count_patched": 7,
+    "lint_error_set_identical": true
+  }
+}

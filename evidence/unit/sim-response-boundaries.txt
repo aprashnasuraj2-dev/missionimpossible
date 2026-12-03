@@ -1,0 +1,36 @@
+verified source blob=2a8790fcf4c704e73c199d4cfb188108eea318f0
+[baseline] exit=1
+success_valid_res4: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+success_valid_res16: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+success_res0: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_res3: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_res17: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_ck15: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_ck17: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_ik15: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_ik17: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+success_optional_kc: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+sync_valid_auts14: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+sync_auts0: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+sync_auts13: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+sync_auts15: expectedNonNull=false actualNonNull=true telephonyCalls=1 pass=false
+unknown_tag: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+failures=10/15
+[guarded] exit=0
+success_valid_res4: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+success_valid_res16: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+success_res0: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_res3: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_res17: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_ck15: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_ck17: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_ik15: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_ik17: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+success_optional_kc: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+sync_valid_auts14: expectedNonNull=true actualNonNull=true telephonyCalls=1 pass=true
+sync_auts0: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+sync_auts13: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+sync_auts15: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+unknown_tag: expectedNonNull=false actualNonNull=false telephonyCalls=1 pass=true
+failures=0/15
+Verified semantic USIM response-length defects and temporary guards on host JVM only

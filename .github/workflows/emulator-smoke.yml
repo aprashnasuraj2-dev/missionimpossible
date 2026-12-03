@@ -1,0 +1,139 @@
+name: Isolated emulator smoke
+# Qualification completed; keep manual-only to avoid duplicate emulator provisioning.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download retained application packages
+        uses: actions/download-artifact@v4
+        with:
+          name: application-packaging-evidence
+          path: /tmp/application-packaging
+          run-id: 46812365199
+          github-token: ${{ github.token }}
+      - name: Verify retained package identities
+        run: |
+          set -euo pipefail
+          echo "bfe24db9d9e5d0c05ff799b325ee6f9e42f44599e5bcb7091530b9d4f0904d9a  /tmp/application-packaging/baseline/application.apk" | sha256sum -c -
+          echo "9b9c6eb4b97c837be3fba25b69a7a08ac512fdd656f7850f69f5685de51ec9ff  /tmp/application-packaging/candidate/application.apk" | sha256sum -c -
+      - name: Provision rootable isolated AOSP emulator
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          E=/tmp/emulator-smoke
+          mkdir -p "$E"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" > "$E/avd-environment.txt"
+          IMAGE='system-images;android-34;default;x86_64'
+          "$SDKMANAGER" --list > "$E/sdk-list.txt" 2>&1
+          grep -q "$IMAGE" "$E/sdk-list.txt"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install emulator "$IMAGE" > "$E/sdk-install.txt" 2>&1
+          EMULATOR="$ANDROID_HOME/emulator/emulator"
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          printf 'no\n' | "$AVDMANAGER" create avd -n rcsvalidation -k "$IMAGE" --device pixel --force > "$E/avd-create.txt" 2>&1
+          "$AVDMANAGER" list avd > "$E/avd-list.txt" 2>&1
+          grep -Fq 'Name: rcsvalidation' "$E/avd-list.txt"
+          test -f "$ANDROID_AVD_HOME/rcsvalidation.ini"
+          test -d "$ANDROID_AVD_HOME/rcsvalidation.avd"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          nohup "$EMULATOR" -avd rcsvalidation -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -camera-back none -camera-front none -no-metrics > "$E/emulator.log" 2>&1 &
+          echo $! > "$E/emulator.pid"
+          timeout 120 "$ADB" wait-for-device
+          for i in $(seq 1 180); do
+            if ! kill -0 "$(cat "$E/emulator.pid")" 2>/dev/null; then
+              echo "emulator process exited before boot completion" >&2
+              tail -200 "$E/emulator.log" >&2 || true
+              exit 1
+            fi
+            test "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 && break
+            sleep 2
+          done
+          test "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1
+          "$ADB" root > "$E/adb-root.txt" 2>&1
+          "$ADB" wait-for-device
+      - name: Enforce and prove guest network isolation
+        run: |
+          set -euo pipefail
+          E=/tmp/emulator-smoke
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" shell settings put global airplane_mode_on 1
+          "$ADB" shell svc wifi disable || true
+          "$ADB" shell svc data disable || true
+          "$ADB" shell settings get global airplane_mode_on > "$E/airplane-state.txt"
+          test "$(tr -d '\r\n ' < "$E/airplane-state.txt")" = "1"
+          "$ADB" shell ip route > "$E/ip-route-before.txt"
+          iface="$(tr -d '\r' < "$E/ip-route-before.txt" | awk '$1=="default" {for (i=1;i<NF;i++) if ($i=="dev") {print $(i+1); exit}}')"
+          printf '%s\n' "$iface" > "$E/default-route-interface.txt"
+          if [ -n "$iface" ]; then "$ADB" shell ip link set "$iface" down; fi
+          "$ADB" shell ip link > "$E/ip-link.txt"
+          "$ADB" shell ip addr > "$E/ip-addr.txt"
+          "$ADB" shell ip route > "$E/ip-route.txt"
+          "$ADB" shell ip -6 route > "$E/ip6-route.txt"
+          ! grep -q '^default ' "$E/ip-route.txt"
+          ! grep -q '^default ' "$E/ip6-route.txt"
+          ! "$ADB" shell ping -c 1 -W 1 1.1.1.1 > "$E/ping.txt" 2>&1
+      - name: Baseline and candidate settings lifecycle smoke
+        run: |
+          set -euo pipefail
+          E=/tmp/emulator-smoke
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          test_one() {
+            label="$1"
+            apk="/tmp/application-packaging/$label/application.apk"
+            out="$E/$label"
+            mkdir -p "$out"
+            "$ADB" logcat -c
+            "$ADB" install "$apk" > "$out/install.txt" 2>&1
+            "$ADB" shell dumpsys package org.microg.gms > "$out/package.txt"
+            set +e
+            "$ADB" shell am start -W -n org.microg.gms/org.microg.gms.ui.MainSettingsActivity > "$out/start.txt" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$out/start-exit-code.txt"
+            sleep 8
+            "$ADB" shell pidof 'org.microg.gms:ui' > "$out/ui-pid.txt" 2>&1 || true
+            "$ADB" logcat -d -v threadtime > "$out/logcat.txt"
+            grep -E 'FATAL EXCEPTION|ANR in org\.microg\.gms|Process: org\.microg\.gms' "$out/logcat.txt" > "$out/fatal-markers.txt" || true
+            test "$rc" -eq 0
+            grep -q 'Status: ok' "$out/start.txt"
+            test -s "$out/ui-pid.txt"
+            test ! -s "$out/fatal-markers.txt"
+            "$ADB" shell ip route > "$out/ip-route-after-start.txt"
+            "$ADB" shell ip -6 route > "$out/ip6-route-after-start.txt"
+            ! grep -q '^default ' "$out/ip-route-after-start.txt"
+            ! grep -q '^default ' "$out/ip6-route-after-start.txt"
+            "$ADB" shell am force-stop org.microg.gms
+            "$ADB" uninstall org.microg.gms > "$out/uninstall.txt" 2>&1
+          }
+          test_one baseline
+          test_one candidate
+      - name: Preserve runtime evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/emulator-smoke
+          mkdir -p "$E"
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke-evidence
+          path: /tmp/emulator-smoke/
+          if-no-files-found: error

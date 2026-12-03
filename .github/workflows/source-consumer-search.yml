@@ -1,0 +1,83 @@
+name: Validation exact-tree implementation consumer search
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/source-consumer-search.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FINAL_SHA: dc77dd6739430f0e305da122d53221ba00ec83e1
+  FINAL_TREE: ae18fc33e2c9a9e8af3cffaf5249602a876bbde6
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: ${{ env.FINAL_SHA }}
+          fetch-depth: 0
+
+      - name: Verify exact candidate and exhaustively search tracked tree
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-consumer-search
+          mkdir -p "$E"
+          git rev-parse HEAD > "$E/source-commit.txt"
+          git rev-parse HEAD^{tree} > "$E/source-tree.txt"
+          test "$(cat "$E/source-commit.txt")" = "$FINAL_SHA"
+          test "$(cat "$E/source-tree.txt")" = "$FINAL_TREE"
+
+          git ls-files -z | tr '\0' '\n' > "$E/tracked-files.txt"
+          wc -l "$E/tracked-files.txt" > "$E/tracked-file-count.txt"
+
+          search_literal() {
+            name="$1"
+            literal="$2"
+            set +e
+            git grep -a -n -F --full-name -- "$literal" > "$E/$name.txt"
+            rc=$?
+            set -e
+            test "$rc" -eq 0 -o "$rc" -eq 1
+            wc -l "$E/$name.txt" > "$E/$name.count.txt"
+          }
+
+          search_literal generated-anonymous 'Ts43VerifierKt$newTs43HttpClient$1'
+          search_literal cookie-jar 'Ts43CookieJar'
+          search_literal client-factory 'newTs43HttpClient'
+          search_literal payload-builder 'buildOdsaRequestPayload'
+
+          {
+            echo "generated-anonymous=$(wc -l < "$E/generated-anonymous.txt")"
+            echo "cookie-jar=$(wc -l < "$E/cookie-jar.txt")"
+            echo "client-factory=$(wc -l < "$E/client-factory.txt")"
+            echo "payload-builder=$(wc -l < "$E/payload-builder.txt")"
+          } > "$E/counts.txt"
+
+          # A generated implementation class should not appear as a tracked-source consumer.
+          test ! -s "$E/generated-anonymous.txt"
+
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+
+      - name: Print consumer-search result
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-consumer-search
+          cat "$E/tracked-file-count.txt"
+          cat "$E/counts.txt"
+          for f in generated-anonymous cookie-jar client-factory payload-builder; do
+            echo "===== $f ====="
+            cat "$E/$f.txt"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-consumer-search-evidence
+          path: /tmp/validation-consumer-search/
+          if-no-files-found: error

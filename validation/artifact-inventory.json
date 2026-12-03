@@ -1,0 +1,295 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-02",
+  "session": "024",
+  "production": {
+    "repository": "aprashnasuraj2-dev/GmsCore",
+    "branch": "fix/ts43-transport-state",
+    "final_commit": "fc410845122022d379665bdf0c963147c785f57a",
+    "final_tree": "4556fd5554cb703edb17ec92eac7f8cff93e6f1b",
+    "parent": "dc77dd6739430f0e305da122d53221ba00ec83e1",
+    "integration_baseline": "d66138ba5714a5b1d87646c83cff6a11f6261d1e",
+    "baseline_tree": "8630ba8fa5113ad14f904e1eca7b8410e5d5358b",
+    "transport_commits": [
+      {
+        "sha": "070a2a441c3235df482b40cb92ecfcb2446670f6",
+        "message": "fix(constellation): harden TS.43 transport state handling"
+      },
+      {
+        "sha": "dc77dd6739430f0e305da122d53221ba00ec83e1",
+        "message": "fix(constellation): honor full EAP-AKA attempt budget"
+      },
+      {
+        "sha": "fc410845122022d379665bdf0c963147c785f57a",
+        "message": "fix(constellation): preserve EAP HTTP error status"
+      }
+    ]
+  },
+  "upstream": {
+    "repository": "microg/GmsCore",
+    "master_observed": "5e45583986b1902590b5e385bcce76014e1ebd0c",
+    "dependency_pr": 3976,
+    "dependency_pr_owner": "TotyLabs",
+    "dependency_pr_head": "d66138ba5714a5b1d87646c83cff6a11f6261d1e",
+    "dependency_pr_original_base": "a03b082db8a07b4ec5342b4cdcb112c0ba1a6b2d",
+    "dependency_pr_state": "open",
+    "dependency_pr_mergeable_state_observed": "dirty",
+    "current_master_merge_conflict": {
+      "count": 1,
+      "path": "play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt",
+      "semantic_assessment": "Both sides independently add RegisterRequest.delete(true); conflict is formatting/syntactic. Final TS.43 lineage adds no conflict-set delta."
+    }
+  },
+  "evidence_artifacts": [
+    {
+      "role": "HTTP status/body-IO precedence reproducer and proposal",
+      "run_id": 46841805668,
+      "artifact_id": 15585189117,
+      "name": "the validation cycle-http-status-body-io-precedence",
+      "size_bytes": 391525,
+      "sha256": "7012c36a24561a8361b1a504d1e17ab673cd647831be330e49e98d69a898b78f",
+      "expires_at": "2027-03-02T08:29:52Z",
+      "drive_file_id": "1rwt2-6g-5FvJX-CwbbmgGZ9NsGj7cHNq"
+    },
+    {
+      "role": "Exact-tree tracked-source consumer search on dc77 predecessor",
+      "run_id": 46841914851,
+      "artifact_id": 15584683667,
+      "name": "the validation cycle-exact-tree-consumer-search",
+      "size_bytes": 43920,
+      "sha256": "d642e4373430c09335f9716465259c5c980bc495d544808260910af5db68da76",
+      "expires_at": "2027-03-02T08:30:31Z",
+      "drive_file_id": "1all1Dh9s_x1-3vwBTuYXlzKBmd0KkjRP",
+      "result": {
+        "tracked_files": 5565,
+        "generated_anonymous_refs": 0,
+        "Ts43CookieJar_refs": 11,
+        "newTs43HttpClient_refs": 2,
+        "buildOdsaRequestPayload_refs": 4
+      }
+    },
+    {
+      "role": "Reliable upstream conflict map",
+      "run_id": 46843599754,
+      "artifact_id": 15585602638,
+      "name": "the validation cycle-upstream-conflict-map-v2",
+      "size_bytes": 6959,
+      "sha256": "57f22da7596c50ae686a1cf7a66ba1edec24b756a6f13afa7765196306656389",
+      "expires_at": "2027-03-02T08:41:18Z",
+      "drive_file_id": "1UIThCcbzekSIoJU-7JJLublnDLXbT0VL"
+    },
+    {
+      "role": "Current-upstream integration build after semantic-no-op conflict resolution",
+      "run_id": 46843878103,
+      "artifact_id": 15586340522,
+      "name": "the validation cycle-refreshed-upstream-integration-v2",
+      "size_bytes": 19049,
+      "sha256": "d9fc147b6d87909b606bffea892af33db07f9e789a345735a271f7dabf5ce6ac",
+      "expires_at": "2027-03-02T08:43:04Z",
+      "drive_file_id": "1_ZMkBQdFwvDysDkca1PymvMU2sqbeWno"
+    },
+    {
+      "role": "Exact fc410845 module/debug/release/package evidence",
+      "run_id": 46842805304,
+      "artifact_id": 15587136222,
+      "name": "the validation cycle-final-candidate-packaging",
+      "size_bytes": 392969250,
+      "sha256": "7b9c1f5bd0e0ab48a620dfd2ef11199e29e0ef83f1216601653a2d12be858575",
+      "expires_at": "2027-03-02T08:36:11Z",
+      "durable_drive_representation": "five byte-for-byte raw chunks wrapped individually plus reassembly manifest",
+      "drive_folder_id": "1tmLlPJTH6vicuuhCqh394TnCVrAxnB0-"
+    },
+    {
+      "role": "Exact fc410845 isolated Android 14 in-place-upgrade runtime evidence",
+      "run_id": 46842805304,
+      "artifact_id": 15585802619,
+      "name": "the validation cycle-final-candidate-runtime",
+      "size_bytes": 97843,
+      "sha256": "3eebee1fe0e3c34521c3cde70115d24cc37af3258e6d29e20bbbc05500f243ce",
+      "expires_at": "2027-03-02T08:36:11Z",
+      "drive_file_id": "1TC_VbeOE4nn92GG-HFDI0FMpwcGhnZDB"
+    },
+    {
+      "role": "Compact exact-final package/ABI/runtime audit",
+      "run_id": 46846352604,
+      "artifact_id": 15587211337,
+      "name": "the validation cycle-final-evidence-audit",
+      "size_bytes": 14410,
+      "sha256": "cd69a830db32719eb2e8155394d1da1ff1c6a64866cf7aea4bd7755caa913609",
+      "expires_at": "2027-03-02T08:58:29Z",
+      "drive_file_id": "1n_e_mfhYMR1gyTzMXREEwvmVBulp6kBW"
+    },
+    {
+      "role": "Squash-ready baseline-to-final transport patch; applying to d661 reconstructs exact fc410 tree",
+      "run_id": 46846860779,
+      "artifact_id": 15587800978,
+      "name": "the validation cycle-squash-ready-final-transport-patch",
+      "size_bytes": 7001,
+      "artifact_sha256": "34d4b252b61ef9b64c22ff27f54cbd04ae7db0230f42bb77059ae5d5b9a4b5de",
+      "patch_sha256": "ba11162a6f1a11efef6adbaa5f15261b7a2bb247fcda96316fe3cc990a49e915",
+      "expires_at": "2027-03-02T09:01:34Z",
+      "drive_file_id": "1zUi2cr6a8m5PA_qWblcoIeG6GSfXgKpd",
+      "verification": {
+        "baseline": "d66138ba5714a5b1d87646c83cff6a11f6261d1e",
+        "final": "fc410845122022d379665bdf0c963147c785f57a",
+        "expected_tree": "4556fd5554cb703edb17ec92eac7f8cff93e6f1b",
+        "reconstructed_tree": "4556fd5554cb703edb17ec92eac7f8cff93e6f1b",
+        "exact_tree_match": true,
+        "diff_check": true,
+        "stat": "2 files changed, 492 insertions(+), 71 deletions(-)"
+      }
+    }
+  ],
+  "current_final_drive": {
+    "parent_folder_id": "1Nkbpn8Kakj173-SVeNZBHO7vi5JkeaeK",
+    "folder_id": "1tmLlPJTH6vicuuhCqh394TnCVrAxnB0-",
+    "packaging_chunks": [
+      {
+        "part": "00",
+        "artifact_id": 15587020622,
+        "artifact_sha256": "3137be01a04056972ca1b65b251bcacb3da512c74eb55fbf703b369938cb5372",
+        "drive_file_id": "1kYFFgN2lyAD7nNMDiNGImfm3b7KEQEpA"
+      },
+      {
+        "part": "01",
+        "artifact_id": 15586037229,
+        "artifact_sha256": "0cc801f4c47ce19ee02404742a62c673885561520baf534ef37a25be672cd87e",
+        "drive_file_id": "1KHi8fIHSXSaje2RY5xQinCNxopx3ewqv"
+      },
+      {
+        "part": "02",
+        "artifact_id": 15586316585,
+        "artifact_sha256": "21ef2312cbbcb6d1325cdf4899bf72057091a5d0a9fa064cc861f59605467a90",
+        "drive_file_id": "1oZhfPEa25djJG_iepfz9pxzqM6Si4T5Q"
+      },
+      {
+        "part": "03",
+        "artifact_id": 15586326628,
+        "artifact_sha256": "bc5433d24e10359701461b81b9bd16c89886a1f53216be6d617ed503a1da7e77",
+        "drive_file_id": "12j_LElqXeNm_eDa3b2BOOBbS3jx0nVeR"
+      },
+      {
+        "part": "04",
+        "artifact_id": 15586740844,
+        "artifact_sha256": "bd6f4d6289d70039b3cdfd8ee1701c827274d2f57f7a69f791ef77d0e68435ae",
+        "drive_file_id": "1FBeXRPQhcxa-8mBOYsi4m8cpfKiLxxXG"
+      },
+      {
+        "part": "manifest",
+        "artifact_id": 15586316600,
+        "artifact_sha256": "13ecb1b53aa0f7df347489011ad1cc79a5d198a7f55419d046894cf4bdeeaed2",
+        "drive_file_id": "1hkQZ80ZW4UHJ_APSl_UuQdIl7ulj-K3a"
+      }
+    ],
+    "runtime_drive_file_id": "1TC_VbeOE4nn92GG-HFDI0FMpwcGhnZDB",
+    "audit_drive_file_id": "1n_e_mfhYMR1gyTzMXREEwvmVBulp6kBW",
+    "squash_ready_patch_drive_file_id": "1zUi2cr6a8m5PA_qWblcoIeG6GSfXgKpd"
+  },
+  "final_audit": {
+    "tests": {
+      "total": 143,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "result_files": 29
+    },
+    "apk_debug": {
+      "entries": 2359,
+      "identical": 2355,
+      "changed": [
+        "META-INF/CERT.RSA",
+        "META-INF/CERT.SF",
+        "META-INF/MANIFEST.MF",
+        "classes5.dex"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "apk_release": {
+      "entries": 2357,
+      "identical": 2353,
+      "changed": [
+        "META-INF/version-control-info.textproto",
+        "assets/dexopt/baseline.prof",
+        "assets/dexopt/baseline.profm",
+        "classes5.dex"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "aar_debug": {
+      "entries": 14,
+      "identical": 13,
+      "changed": [
+        "classes.jar"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "aar_release": {
+      "entries": 14,
+      "identical": 13,
+      "changed": [
+        "classes.jar"
+      ],
+      "added": [],
+      "removed": []
+    },
+    "classes_jar": {
+      "baseline_entries": 573,
+      "candidate_entries": 574,
+      "common": 572,
+      "identical": 570,
+      "changed": [
+        "org/microg/gms/constellation/core/verification/Ts43ApiException.class",
+        "org/microg/gms/constellation/core/verification/Ts43VerifierKt.class"
+      ],
+      "added": [
+        "org/microg/gms/constellation/core/verification/Ts43CookieJar$1.class",
+        "org/microg/gms/constellation/core/verification/Ts43CookieJar.class"
+      ],
+      "removed": [
+        "org/microg/gms/constellation/core/verification/Ts43VerifierKt$newTs43HttpClient$1.class"
+      ]
+    },
+    "public_javap_diff_bytes": {
+      "Ts43VerifierKt": 0,
+      "Ts43ApiException": 0
+    },
+    "permissions_diff_bytes": {
+      "debug": 0,
+      "release": 0
+    },
+    "debug_signer_diff_bytes": 0,
+    "representative_release_signing_exit": {
+      "baseline": 1,
+      "candidate": 1
+    },
+    "runtime": {
+      "marker_preserved": true,
+      "ceDataInode_preserved": true,
+      "dataDir_preserved": true,
+      "signature_identity_preserved": true,
+      "fatal_marker_bytes": 0
+    }
+  },
+  "limitations": {
+    "physical_device": false,
+    "privileged_system_install": false,
+    "live_sim": false,
+    "live_carrier_ts43": false,
+    "release_distribution_signing": false,
+    "upstream_acceptance": false,
+    "client_version_gate": "Unverified third-party hands-on report on PR #3976 says Google Messages required 254500000 and disabled TS.43 on a 252432035 build. Current project gmsVersion remains 25.24.32; no version bump is justified by the validation cycle evidence."
+  },
+  "superseded_or_non_authoritative": [
+    {
+      "run_id": 46843456432,
+      "reason": "conflict-map v1 harness could report zero unmerged paths after pre-merge failure; v2 is authoritative"
+    },
+    {
+      "run_id": 46843764232,
+      "reason": "refreshed-upstream integration v1 failed on an unrelated whole-lineage diff --check gate after conflict resolution; v2 is authoritative"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+forward_lineage_sha=18a4c216b0b3178006727e16f8ac34e5ecc51aa4
+transport_final_sha=fc410845122022d379665bdf0c963147c785f57a
+transport_baseline_sha=d66138ba5714a5b1d87646c83cff6a11f6261d1e
+qualification_workflow_head=05b404d594faa03dcaa87179fac90f6f127da80a
+java_version=openjdk version "17.0.21.1" 2026-11-17
+patched_tree=956008a867b7c735db37d6247e77a3db8b72a141

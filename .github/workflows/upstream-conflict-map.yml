@@ -1,0 +1,103 @@
+name: Validation upstream integration conflict map v2
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/upstream-conflict-map.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM_MASTER: 5e45583986b1902590b5e385bcce76014e1ebd0c
+  PR3976_HEAD: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+  FINAL_TRANSPORT: fc410845122022d379665bdf0c963147c785f57a
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: microg/GmsCore
+          ref: ${{ env.UPSTREAM_MASTER }}
+          fetch-depth: 0
+      - name: Configure and fetch candidate lineages
+        run: |
+          set -euo pipefail
+          git config user.name 'Validation merge simulator'
+          git config user.email 'noreply@example.invalid'
+          git remote add qualification https://github.com/aprashnasuraj2-dev/GmsCore.git
+          git fetch --no-tags qualification "$PR3976_HEAD" "$FINAL_TRANSPORT"
+          test "$(git rev-parse HEAD)" = "$UPSTREAM_MASTER"
+          git merge-base "$UPSTREAM_MASTER" "$PR3976_HEAD" > /tmp/merge-base.txt
+          test -s /tmp/merge-base.txt
+
+      - name: Simulate both merges and classify outcomes
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-conflict-map-v2
+          mkdir -p "$E"
+          cp /tmp/merge-base.txt "$E/merge-base.txt"
+
+          simulate() {
+            label="$1"; target="$2"
+            git reset --hard "$UPSTREAM_MASTER" >/dev/null
+            git clean -fdx >/dev/null
+            set +e
+            git merge --no-commit --no-ff "$target" > "$E/$label.log" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$E/$label.exit.txt"
+            git diff --name-only --diff-filter=U | sort > "$E/$label.conflicts.txt"
+            git status --short > "$E/$label.status.txt"
+            if git rev-parse -q --verify MERGE_HEAD > "$E/$label.merge-head.txt" 2>/dev/null; then
+              echo merge_state=yes > "$E/$label.classification.txt"
+              git merge --abort
+            else
+              echo merge_state=no > "$E/$label.classification.txt"
+              git reset --hard "$UPSTREAM_MASTER" >/dev/null
+            fi
+            echo "exit=$rc" >> "$E/$label.classification.txt"
+            echo "conflicts=$(wc -l < "$E/$label.conflicts.txt")" >> "$E/$label.classification.txt"
+          }
+
+          simulate pr3976 "$PR3976_HEAD"
+          simulate final-transport "$FINAL_TRANSPORT"
+
+          comm -3 "$E/pr3976.conflicts.txt" "$E/final-transport.conflicts.txt" > "$E/conflict-set-delta.txt" || true
+          {
+            echo "merge_base=$(cat "$E/merge-base.txt")"
+            echo "pr3976_exit=$(cat "$E/pr3976.exit.txt")"
+            echo "pr3976_merge_state=$(sed -n 's/merge_state=//p' "$E/pr3976.classification.txt")"
+            echo "pr3976_conflicts=$(wc -l < "$E/pr3976.conflicts.txt")"
+            echo "final_exit=$(cat "$E/final-transport.exit.txt")"
+            echo "final_merge_state=$(sed -n 's/merge_state=//p' "$E/final-transport.classification.txt")"
+            echo "final_conflicts=$(wc -l < "$E/final-transport.conflicts.txt")"
+            echo "conflict_set_delta=$(wc -l < "$E/conflict-set-delta.txt")"
+            echo "ts43_conflicts=$(grep -Ec 'Ts43Verifier|Ts43TransportStateTest' "$E/final-transport.conflicts.txt" || true)"
+          } > "$E/summary.txt"
+
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+
+      - name: Print classified result
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-conflict-map-v2
+          cat "$E/summary.txt"
+          for label in pr3976 final-transport; do
+            echo "===== $label log ====="
+            cat "$E/$label.log"
+            echo "===== $label conflicts ====="
+            cat "$E/$label.conflicts.txt"
+          done
+          echo '===== conflict-set delta ====='
+          cat "$E/conflict-set-delta.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-conflict-map-evidence
+          path: /tmp/validation-conflict-map-v2/
+          if-no-files-found: error

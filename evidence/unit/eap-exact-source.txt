@@ -1,0 +1,30 @@
+verified source blob=2a8790fcf4c704e73c199d4cfb188108eea318f0
+[baseline] exit=1
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=1 pass=false
+trailing_nonzero: expected=0 actual=1 pass=false
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+skippable_framing: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=2/12
+[guarded] exit=0
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=0 pass=true
+trailing_nonzero: expected=0 actual=0 pass=true
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+skippable_framing: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=0/12
+Verified failing-before/passing-after boundary behavior on host JVM only

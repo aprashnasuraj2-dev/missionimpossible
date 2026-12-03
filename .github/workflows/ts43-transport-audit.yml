@@ -1,0 +1,221 @@
+name: TS.43 transport state audit
+
+# Historical TS.43 qualification is complete. Keep this workflow manual-only
+# so later evidence-ledger commits do not repeat the full module/lint/build suite.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+
+jobs:
+  transport-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: control
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: TotyLabs/GmsCore
+          ref: rcs-constellation-asterism
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Pin exact upstream candidate source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ts43-audit
+          verifier=play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+          {
+            echo "source_repo=TotyLabs/GmsCore"
+            echo "source_ref=rcs-constellation-asterism"
+            echo "source_sha=$(git rev-parse HEAD)"
+            echo "source_tree=$(git rev-parse HEAD^{tree})"
+            echo "verifier_blob=$(git hash-object "$verifier")"
+            git log -1 --format='source_subject=%s'
+          } | tee /tmp/ts43-audit/source.txt
+          cp "$verifier" /tmp/ts43-audit/Ts43Verifier.pre.kt
+          git status --short
+
+      - name: Capture baseline module lint
+        working-directory: source
+        run: |
+          set -euo pipefail
+          report=play-services-constellation/core/build/reports/lint-results-debug.xml
+          rm -f "$report"
+          set +e
+          ./gradlew :play-services-constellation-core:lintDebug --no-daemon --no-configuration-cache --console=plain > /tmp/ts43-audit/baseline-lint.log 2>&1
+          code=$?
+          set -e
+          echo "baseline_lint_exit=$code" | tee /tmp/ts43-audit/baseline-lint-exit.txt
+          test -s "$report"
+          cp "$report" /tmp/ts43-audit/baseline-lint.xml
+
+      - name: Prove the three defects on unchanged source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          testfile=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportPrePatchRegressionTest.kt
+          cp ../control/validation/ts43/Ts43TransportPrePatchRegressionTest.kt "$testfile"
+          rm -rf play-services-constellation/core/build/test-results/testDebugUnitTest
+          set +e
+          ./gradlew :play-services-constellation-core:testDebugUnitTest \
+            --tests "org.microg.gms.constellation.core.verification.Ts43TransportPrePatchRegressionTest" \
+            --no-daemon --no-configuration-cache --console=plain \
+            > /tmp/ts43-audit/prepatch-test.log 2>&1
+          code=$?
+          set -e
+          echo "prepatch_test_exit=$code" | tee /tmp/ts43-audit/prepatch-test-exit.txt
+          report=play-services-constellation/core/build/test-results/testDebugUnitTest/TEST-org.microg.gms.constellation.core.verification.Ts43TransportPrePatchRegressionTest.xml
+          test -s "$report"
+          cp "$report" /tmp/ts43-audit/prepatch.xml
+          python3 - <<'PY' | tee /tmp/ts43-audit/prepatch-summary.txt
+          import xml.etree.ElementTree as ET
+          root=ET.parse('/tmp/ts43-audit/prepatch.xml').getroot()
+          stats={k:int(root.attrib.get(k,0)) for k in ('tests','failures','errors','skipped')}
+          print(stats)
+          assert stats == {'tests':3,'failures':3,'errors':0,'skipped':0}, stats
+          names=[t.attrib['name'] for t in root.findall('testcase')]
+          assert len(set(names)) == 3, names
+          for t in root.findall('testcase'):
+              f=t.find('failure')
+              assert f is not None, t.attrib
+              print(t.attrib['name'], '=>', (f.attrib.get('message') or '').splitlines()[0][:240])
+          PY
+          test "$code" -ne 0
+          rm -f "$testfile"
+
+      - name: Apply scoped candidate and clean final regression source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 ../control/validation/ts43/apply_candidate.py
+          testfile=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt
+          cp ../control/validation/ts43/Ts43TransportStateTest.kt "$testfile"
+          git diff --check
+          git diff > /tmp/ts43-audit/candidate.diff
+          {
+            git diff --name-only
+            git ls-files --others --exclude-standard
+          } | sort -u | tee /tmp/ts43-audit/candidate-paths.txt
+          sha256sum \
+            play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt \
+            "$testfile" \
+            > /tmp/ts43-audit/candidate-inputs.sha256
+          rm -rf play-services-constellation/core/build
+
+      - name: Run exact candidate regression suite
+        working-directory: source
+        run: |
+          set -euo pipefail
+          ./gradlew :play-services-constellation-core:testDebugUnitTest \
+            --tests "org.microg.gms.constellation.core.verification.Ts43TransportStateTest" \
+            --no-daemon --no-configuration-cache --console=plain \
+            | tee /tmp/ts43-audit/candidate-targeted.log
+          report=play-services-constellation/core/build/test-results/testDebugUnitTest/TEST-org.microg.gms.constellation.core.verification.Ts43TransportStateTest.xml
+          test -s "$report"
+          cp "$report" /tmp/ts43-audit/candidate-targeted.xml
+          python3 - <<'PY' | tee /tmp/ts43-audit/candidate-targeted-summary.txt
+          import xml.etree.ElementTree as ET
+          root=ET.parse('/tmp/ts43-audit/candidate-targeted.xml').getroot()
+          stats={k:int(root.attrib.get(k,0)) for k in ('tests','failures','errors','skipped')}
+          print(stats)
+          assert stats == {'tests':11,'failures':0,'errors':0,'skipped':0}, stats
+          assert len({t.attrib['name'] for t in root.findall('testcase')}) == 11
+          PY
+
+      - name: Run complete Constellation unit suite and module assemblies
+        working-directory: source
+        run: |
+          set -euo pipefail
+          rm -rf play-services-constellation/core/build/test-results/testDebugUnitTest
+          ./gradlew \
+            :play-services-constellation-core:testDebugUnitTest \
+            :play-services-constellation-core:assembleDebug \
+            :play-services-constellation-core:assembleRelease \
+            --no-daemon --no-configuration-cache --console=plain \
+            | tee /tmp/ts43-audit/module.log
+          tar -czf /tmp/ts43-audit/module-test-results.tar.gz \
+            -C play-services-constellation/core/build/test-results/testDebugUnitTest .
+          python3 - <<'PY' | tee /tmp/ts43-audit/module-summary.txt
+          import glob, xml.etree.ElementTree as ET
+          reports=glob.glob('play-services-constellation/core/build/test-results/testDebugUnitTest/TEST-*.xml')
+          assert reports, 'no test XML'
+          totals={k:0 for k in ('tests','failures','errors','skipped')}
+          for p in reports:
+              root=ET.parse(p).getroot()
+              for k in totals: totals[k]+=int(root.attrib.get(k,0))
+          print('reports=',len(reports),'totals=',totals)
+          assert totals['tests'] >= 11
+          assert totals['failures'] == totals['errors'] == totals['skipped'] == 0, totals
+          PY
+          find play-services-constellation/core/build/outputs -type f -name '*.aar' -size +0c -print0 \
+            | sort -z | xargs -0 -r sha256sum > /tmp/ts43-audit/module-artifacts.sha256
+          test -s /tmp/ts43-audit/module-artifacts.sha256
+
+      - name: Compare candidate lint against unchanged source
+        working-directory: source
+        run: |
+          set -euo pipefail
+          report=play-services-constellation/core/build/reports/lint-results-debug.xml
+          rm -f "$report"
+          set +e
+          ./gradlew :play-services-constellation-core:lintDebug --no-daemon --no-configuration-cache --console=plain > /tmp/ts43-audit/candidate-lint.log 2>&1
+          code=$?
+          set -e
+          echo "candidate_lint_exit=$code" | tee /tmp/ts43-audit/candidate-lint-exit.txt
+          test -s "$report"
+          cp "$report" /tmp/ts43-audit/candidate-lint.xml
+          python3 - <<'PY' | tee /tmp/ts43-audit/lint-summary.txt
+          from collections import Counter
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          def issues(name):
+              root=ET.parse('/tmp/ts43-audit/'+name+'-lint.xml').getroot()
+              result=Counter()
+              for issue in root.findall('issue'):
+                  loc=issue.find('location')
+                  path=loc.get('file','') if loc is not None else ''
+                  result[(issue.get('id'),issue.get('severity'),issue.get('message'),path)] += 1
+              code=int(Path('/tmp/ts43-audit/'+name+'-lint-exit.txt').read_text().split('=')[1])
+              return code,result
+          bcode,baseline=issues('baseline')
+          ccode,candidate=issues('candidate')
+          added=candidate-baseline
+          removed=baseline-candidate
+          print('baseline_exit=',bcode,'candidate_exit=',ccode)
+          print('baseline=',sum(baseline.values()),'candidate=',sum(candidate.values()))
+          print('new=',dict(added))
+          print('removed=',dict(removed))
+          assert not added, added
+          PY
+
+      - name: Record retained evidence hashes
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ts43-audit
+          cd /tmp/ts43-audit
+          find . -maxdepth 1 -type f ! -name evidence.sha256 -print0 \
+            | sort -z | xargs -0 -r sha256sum > evidence.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-ts43-transport-audit
+          if-no-files-found: error
+          path: /tmp/ts43-audit/

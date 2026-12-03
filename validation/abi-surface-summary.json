@@ -1,0 +1,32 @@
+{
+  "baselineClassCount": 572,
+  "candidateClassCount": 573,
+  "commonClassCount": 571,
+  "byteIdenticalCommonClassCount": 569,
+  "byteChangedCommonClasses": [
+    "org/microg/gms/constellation/core/verification/Ts43ApiException.class",
+    "org/microg/gms/constellation/core/verification/Ts43VerifierKt.class"
+  ],
+  "allChangedCommonPublicProtectedSurfacesEqual": true,
+  "addedClasses": [
+    "org/microg/gms/constellation/core/verification/Ts43CookieJar$1.class",
+    "org/microg/gms/constellation/core/verification/Ts43CookieJar.class"
+  ],
+  "removedClasses": [
+    "org/microg/gms/constellation/core/verification/Ts43VerifierKt$newTs43HttpClient$1.class"
+  ],
+  "classAccess": {
+    "removedAnonymousCookieJar": "ACC_PUBLIC|ACC_FINAL|ACC_SUPER",
+    "addedTs43CookieJar": "ACC_PUBLIC|ACC_FINAL|ACC_SUPER",
+    "addedTs43CookieJarHelper": "ACC_FINAL|ACC_SUPER|ACC_SYNTHETIC",
+    "ts43ApiExceptionBaseline": "ACC_FINAL|ACC_SUPER",
+    "ts43ApiExceptionCandidate": "ACC_FINAL|ACC_SUPER"
+  },
+  "commonSurfaceConclusion": "All 571 common class names preserve public/protected JVM declarations: 569 are byte-identical; Ts43ApiException and Ts43VerifierKt differ in bytes but javap -protected -s outputs are identical.",
+  "strictWholeJarConclusion": "Not binary-identical/strictly backward compatible if compiler-generated implementation classes are treated as API, because the public binary name Ts43VerifierKt$newTs43HttpClient$1 is removed.",
+  "supportedApiConclusion": "No removed or changed public/protected member was observed on any retained class; Ts43VerifierKt.verify descriptor is unchanged. Treating compiler-generated/private-source implementation classes as unsupported, the intended supported verifier API is preserved.",
+  "counterexample": "A downstream binary deliberately linked to org.microg.gms.constellation.core.verification.Ts43VerifierKt$newTs43HttpClient$1 could fail after the change even though that class was generated from a private implementation expression.",
+  "baselineJarSha256": "406c49b0de6bf539a828c4399cd8f5b919693337e70aa5474afecd9fa5656beb",
+  "candidateJarSha256": "c2c03b48a5c4fc80f64ee744b04334ffce0ae5c5889dfb0bc6c1b491328e76d2",
+  "localFullAuditSha256": "830d40ab6a2c8a2801811bfd70968a7bad2c038168b26459ac4bdfc71ec48ae6"
+}

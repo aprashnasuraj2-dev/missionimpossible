@@ -1,0 +1,302 @@
+name: EAP reference-boundary validation
+# Experiment completed; keep manual-only to avoid duplicate qualification runs.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: 070a2a441c3235df482b40cb92ecfcb2446670f6
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Record immutable source
+        run: |
+          set -euo pipefail
+          E=/tmp/eap-attempt-boundary
+          mkdir -p "$E"
+          git rev-parse HEAD > "$E/source-commit.txt"
+          git rev-parse HEAD^{tree} > "$E/source-tree.txt"
+          git status --porcelain=v1 > "$E/source-status-before.txt"
+          test "$(cat "$E/source-commit.txt")" = "070a2a441c3235df482b40cb92ecfcb2446670f6"
+          test "$(cat "$E/source-tree.txt")" = "b837d692614af2ad440a32e48bba3cbde8e02c0b"
+          test ! -s "$E/source-status-before.txt"
+      - name: Apply qualification-only reference-compatible boundary
+        run: |
+          set -euo pipefail
+          SRC=play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+          TEST=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt
+          python - <<'PY'
+          from pathlib import Path
+
+          src = Path("play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt")
+          s = src.read_text()
+
+          tag = 'private const val TAG = "Ts43Verifier"'
+          assert s.count(tag) == 1
+          s = s.replace(tag, tag + '\nprivate const val MAX_EAP_AKA_ATTEMPTS = 3', 1)
+
+          old_loop = '    for (round in 1..3) {'
+          assert s.count(old_loop) == 1
+          s = s.replace(
+              old_loop,
+              '    var eapAttempts = 0\n    for (requestNumber in 1..(MAX_EAP_AKA_ATTEMPTS + 1)) {',
+              1
+          )
+
+          assert s.count('Log.w(TAG, "EAP round $round failed with code ${response.code}")') == 1
+          s = s.replace(
+              'Log.w(TAG, "EAP round $round failed with code ${response.code}")',
+              'Log.w(TAG, "EAP request $requestNumber failed with code ${response.code}")',
+              1
+          )
+          assert s.count('Log.e(TAG, "Network error in EAP round $round", e)') == 1
+          s = s.replace(
+              'Log.e(TAG, "Network error in EAP round $round", e)',
+              'Log.e(TAG, "Network error in EAP request $requestNumber", e)',
+              1
+          )
+
+          aka = '''                val akaResponse = eapAkaService.performSimAkaAuth(eapRelayPacket, eapId)
+                              ?: return null
+
+                          val postBody = JSONObject().put("eap-relay-packet", akaResponse).toString()'''
+          # Normalize the exact source indentation explicitly instead of matching the whole loop.
+          aka = aka.replace("                              ?: return null", "                    ?: return null").replace(
+              "                          val postBody", "                val postBody"
+          )
+          assert s.count(aka) == 1, repr(aka)
+          replacement = '''                if (eapAttempts >= MAX_EAP_AKA_ATTEMPTS) {
+                              return null
+                          }
+                          val akaResponse = eapAkaService.performSimAkaAuth(eapRelayPacket, eapId)
+                              ?: return null
+                          eapAttempts++
+
+                          val postBody = JSONObject().put("eap-relay-packet", akaResponse).toString()'''
+          replacement = replacement.replace("                              return null", "                    return null").replace(
+              "                          }", "                }"
+          ).replace(
+              "                          val akaResponse", "                val akaResponse"
+          ).replace(
+              "                              ?: return null", "                    ?: return null"
+          ).replace(
+              "                          eapAttempts++", "                eapAttempts++"
+          ).replace(
+              "                          val postBody", "                val postBody"
+          )
+          s = s.replace(aka, replacement, 1)
+          src.write_text(s)
+
+          t = Path("play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt")
+          s = t.read_text()
+          s = s.replace(
+              "fun exhaustedEapRoundsDoNotRecordAnUnexecutedFourthRequest()",
+              "fun exhaustedEapAttemptsDoNotRecordAnUnexecutedFifthRequest()",
+              1
+          )
+          s = s.replace('assertEquals(3, requestCount.get())', 'assertEquals(4, requestCount.get())', 1)
+          s = s.replace(
+              'assertEquals(3, history.count { it.startsWith("GET ") || it.startsWith("POST ") })',
+              'assertEquals(4, history.count { it.startsWith("GET ") || it.startsWith("POST ") })',
+              1
+          )
+          s = s.replace(
+              'assertEquals(3, history.count { it.startsWith("RESP ") })',
+              'assertEquals(4, history.count { it.startsWith("RESP ") })',
+              1
+          )
+          needle = 'assertTrue(history[4].startsWith("POST "))'
+          assert needle in s
+          s = s.replace(needle, needle + '\n        assertTrue(history[6].startsWith("POST "))', 1)
+          t.write_text(s)
+          PY
+
+          T=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43AttemptBoundaryProposedTest.kt
+          cat > "$T" <<'KOTLIN'
+          package org.microg.gms.constellation.core.verification
+
+          import android.content.Context
+          import android.content.pm.PackageInfo
+          import android.content.pm.PackageManager
+          import android.telephony.TelephonyManager
+          import okhttp3.MediaType.Companion.toMediaType
+          import okhttp3.OkHttpClient
+          import okhttp3.Protocol
+          import okhttp3.Response
+          import okhttp3.ResponseBody.Companion.toResponseBody
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertNull
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          import org.microg.gms.constellation.core.proto.ServiceEntitlementRequest
+          import org.microg.gms.constellation.core.verification.ts43.EapAkaService
+          import org.mockito.ArgumentMatchers.anyString
+          import org.mockito.Mockito.doAnswer
+          import org.mockito.Mockito.mock
+          import org.mockito.Mockito.spy
+          import org.mockito.Mockito.`when`
+          import org.robolectric.RobolectricTestRunner
+          import org.robolectric.annotation.Config
+          import java.lang.reflect.InvocationTargetException
+          import java.util.concurrent.atomic.AtomicInteger
+
+          @RunWith(RobolectricTestRunner::class)
+          @Config(sdk = [34])
+          class Ts43AttemptBoundaryProposedTest {
+              private val context = mock(Context::class.java)
+              private val telephony = mock(TelephonyManager::class.java)
+
+              init {
+                  val packages = mock(PackageManager::class.java)
+                  val info = mock(PackageInfo::class.java).apply { versionName = "test" }
+                  `when`(context.packageName).thenReturn("org.example.test")
+                  `when`(context.packageManager).thenReturn(packages)
+                  `when`(packages.getPackageInfo("org.example.test", 0)).thenReturn(info)
+                  `when`(telephony.simOperator).thenReturn("310260")
+                  `when`(telephony.subscriberId).thenReturn("310260000000000")
+                  `when`(telephony.imei).thenReturn("000000000000001")
+              }
+
+              @Test
+              fun thirdSuccessiveChallengeCanCompleteOnFourthHttpRequest() {
+                  val requestCount = AtomicInteger()
+                  val authCount = AtomicInteger()
+                  val challenge = """{"eap-relay-packet":"server-challenge"}"""
+                  val token = """{"Token":{"token":"reference-compatible-token"}}"""
+                  val client = client(requestCount) { n -> if (n <= 3) challenge else token }
+                  val eapAka = spy(EapAkaService(telephony))
+                  doAnswer {
+                      authCount.incrementAndGet()
+                      "client-response"
+                  }.`when`(eapAka).performSimAkaAuth(anyString(), anyString())
+                  val history = mutableListOf<String>()
+
+                  val result = invokeBuildPayload(client, eapAka, history)
+
+                  assertEquals("reference-compatible-token", result?.authentication_token)
+                  assertEquals(4, requestCount.get())
+                  assertEquals(3, authCount.get())
+                  assertEquals(4, history.count { it.startsWith("GET ") || it.startsWith("POST ") })
+                  assertEquals(4, history.count { it.startsWith("RESP ") })
+              }
+
+              @Test
+              fun fourthSuccessiveChallengeStopsWithoutFifthRequestOrFourthSimAuth() {
+                  val requestCount = AtomicInteger()
+                  val authCount = AtomicInteger()
+                  val challenge = """{"eap-relay-packet":"server-challenge"}"""
+                  val client = client(requestCount) { challenge }
+                  val eapAka = spy(EapAkaService(telephony))
+                  doAnswer {
+                      authCount.incrementAndGet()
+                      "client-response"
+                  }.`when`(eapAka).performSimAkaAuth(anyString(), anyString())
+                  val history = mutableListOf<String>()
+
+                  val result = invokeBuildPayload(client, eapAka, history)
+
+                  assertNull(result)
+                  assertEquals(4, requestCount.get())
+                  assertEquals(3, authCount.get())
+                  assertEquals(4, history.count { it.startsWith("GET ") || it.startsWith("POST ") })
+                  assertEquals(4, history.count { it.startsWith("RESP ") })
+              }
+
+              private fun client(
+                  requestCount: AtomicInteger,
+                  body: (Int) -> String
+              ): OkHttpClient =
+                  OkHttpClient.Builder()
+                      .addInterceptor { chain ->
+                          val n = requestCount.incrementAndGet()
+                          Response.Builder()
+                              .request(chain.request())
+                              .protocol(Protocol.HTTP_1_1)
+                              .code(200)
+                              .message("OK")
+                              .body(body(n).toResponseBody("application/json".toMediaType()))
+                              .build()
+                      }
+                      .build()
+
+              private fun invokeBuildPayload(
+                  client: OkHttpClient,
+                  eapAkaService: EapAkaService,
+                  history: MutableList<String>
+              ): ServiceEntitlementRequest? {
+                  val method = Class.forName("org.microg.gms.constellation.core.verification.Ts43VerifierKt")
+                      .declaredMethods.single { it.name == "buildOdsaRequestPayload" }
+                      .apply { isAccessible = true }
+                  return try {
+                      method.invoke(
+                          null,
+                          context,
+                          telephony,
+                          eapAkaService,
+                          client,
+                          history,
+                          "https://carrier.example/ts43",
+                          null,
+                          ServiceEntitlementRequest(),
+                          null
+                      ) as ServiceEntitlementRequest?
+                  } catch (error: InvocationTargetException) {
+                      throw error.targetException
+                  }
+              }
+          }
+          KOTLIN
+
+          git diff -- "$SRC" "$TEST" > /tmp/eap-attempt-boundary/proposed-source-and-test.diff
+      - name: Qualify proposed boundary against focused transport tests
+        run: |
+          set -euo pipefail
+          E=/tmp/eap-attempt-boundary
+          cmd=(./gradlew :play-services-constellation-core:testDebugUnitTest
+            --tests 'org.microg.gms.constellation.core.verification.Ts43TransportStateTest'
+            --tests 'org.microg.gms.constellation.core.verification.Ts43AttemptBoundaryProposedTest'
+            --no-configuration-cache)
+          set +e
+          "${cmd[@]}" > "$E/proposed-tests-attempt1.txt" 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            if grep -Eq '429|Too Many Requests' "$E/proposed-tests-attempt1.txt"; then
+              sleep 20
+              "${cmd[@]}" > "$E/proposed-tests-attempt2.txt" 2>&1
+            else
+              cat "$E/proposed-tests-attempt1.txt" >&2
+              exit "$rc"
+            fi
+          fi
+          cat "$E"/proposed-tests-attempt*.txt > "$E/proposed-tests.txt"
+          git status --porcelain=v1 > "$E/qualification-status.txt"
+      - name: Preserve evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/eap-attempt-boundary
+          mkdir -p "$E"
+          git diff > "$E/final-qualification.diff" || true
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eap-attempt-boundary-evidence
+          path: /tmp/eap-attempt-boundary/
+          if-no-files-found: error

@@ -1,0 +1,314 @@
+name: Final TS.43 candidate qualification
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/final-candidate-qualification.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FINAL_SHA: fc410845122022d379665bdf0c963147c785f57a
+  FINAL_TREE: 4556fd5554cb703edb17ec92eac7f8cff93e6f1b
+  BASELINE_SHA: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+  BASELINE_TREE: 8630ba8fa5113ad14f904e1eca7b8410e5d5358b
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout audited integration baseline
+        uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: ${{ env.BASELINE_SHA }}
+          fetch-depth: 0
+          path: baseline
+      - name: Checkout final candidate
+        uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: ${{ env.FINAL_SHA }}
+          fetch-depth: 0
+          path: candidate
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Verify immutable sources
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate
+          mkdir -p "$E/source"
+          for side in baseline candidate; do
+            (
+              cd "$side"
+              git rev-parse HEAD > "$E/source/$side-commit.txt"
+              git rev-parse HEAD^{tree} > "$E/source/$side-tree.txt"
+              git status --porcelain=v1 > "$E/source/$side-status-before.txt"
+            )
+          done
+          test "$(cat "$E/source/baseline-commit.txt")" = "$BASELINE_SHA"
+          test "$(cat "$E/source/baseline-tree.txt")" = "$BASELINE_TREE"
+          test "$(cat "$E/source/candidate-commit.txt")" = "$FINAL_SHA"
+          test "$(cat "$E/source/candidate-tree.txt")" = "$FINAL_TREE"
+          test ! -s "$E/source/baseline-status-before.txt"
+          test ! -s "$E/source/candidate-status-before.txt"
+          git -C candidate diff --stat "$BASELINE_SHA..$FINAL_SHA" > "$E/source/baseline-to-final.stat"
+          git -C candidate diff "$BASELINE_SHA..$FINAL_SHA" --             play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt             play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt             > "$E/source/baseline-to-final.diff"
+          git -C candidate diff dc77dd6739430f0e305da122d53221ba00ec83e1..$FINAL_SHA --             play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt             play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt             > "$E/source/followup-only.diff"
+
+      - name: Qualify final candidate module and representative packages
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate
+          ./gradlew             :play-services-constellation-core:testDebugUnitTest             :play-services-constellation-core:lintDebug             :play-services-constellation-core:assembleDebug             :play-services-constellation-core:assembleRelease             :play-services-core:assembleVtmUserDebug             :play-services-core:assembleVtmUserRelease             --no-build-cache --rerun-tasks --no-configuration-cache             > "$E/candidate-build.txt" 2>&1
+          git status --porcelain=v1 > "$E/source/candidate-status-after.txt"
+
+      - name: Build baseline packages with same debug signer
+        working-directory: baseline
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate
+          ./gradlew             :play-services-constellation-core:assembleDebug             :play-services-constellation-core:assembleRelease             :play-services-core:assembleVtmUserDebug             :play-services-core:assembleVtmUserRelease             --no-build-cache --rerun-tasks --no-configuration-cache             > "$E/baseline-build.txt" 2>&1
+          git status --porcelain=v1 > "$E/source/baseline-status-after.txt"
+
+      - name: Collect packages, tests, lint, and binary-diff evidence
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate
+          mkdir -p "$E"/{baseline,candidate,analysis}
+
+          pick_apk() {
+            root="$1"; build="$2"; out="$3"
+            mapfile -t xs < <(find "$root/play-services-core/build/outputs/apk" -type f -name '*.apk' | grep -i 'vtm' | grep -i 'user' | grep -i "$build" | sort)
+            printf '%s\n' "${xs[@]}" > "$E/analysis/$(basename "$out").candidates.txt"
+            test "${#xs[@]}" -eq 1
+            cp "${xs[0]}" "$out"
+          }
+          pick_aar() {
+            root="$1"; build="$2"; out="$3"
+            mapfile -t xs < <(find "$root/play-services-constellation/core/build/outputs/aar" -type f -name "*-${build}.aar" | sort)
+            printf '%s\n' "${xs[@]}" > "$E/analysis/$(basename "$out").candidates.txt"
+            test "${#xs[@]}" -eq 1
+            cp "${xs[0]}" "$out"
+          }
+
+          pick_apk baseline debug "$E/baseline/application-debug.apk"
+          pick_apk baseline release "$E/baseline/application-release.apk"
+          pick_apk candidate debug "$E/candidate/application-debug.apk"
+          pick_apk candidate release "$E/candidate/application-release.apk"
+          pick_aar baseline debug "$E/baseline/constellation-debug.aar"
+          pick_aar baseline release "$E/baseline/constellation-release.aar"
+          pick_aar candidate debug "$E/candidate/constellation-debug.aar"
+          pick_aar candidate release "$E/candidate/constellation-release.aar"
+
+          find candidate/play-services-constellation/core/build/test-results/testDebugUnitTest -type f -name 'TEST-*.xml' -print0             | sort -z | xargs -0 -r cp -t "$E/candidate/"
+          find candidate/play-services-constellation/core/build/reports -type f \( -name 'lint-results*.xml' -o -name 'lint-results*.txt' \) -print0             | sort -z | xargs -0 -r cp -t "$E/candidate/" || true
+
+          python - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET, zipfile, hashlib
+          E=pathlib.Path("/tmp/final-candidate")
+          test_dir=pathlib.Path("candidate/play-services-constellation/core/build/test-results/testDebugUnitTest")
+          totals={"tests":0,"failures":0,"errors":0,"skipped":0,"files":0}
+          for p in sorted(test_dir.glob("TEST-*.xml")):
+              root=ET.parse(p).getroot()
+              totals["files"] += 1
+              for k in ("tests","failures","errors","skipped"):
+                  totals[k] += int(root.attrib.get(k,0))
+          (E/"analysis"/"test-summary.json").write_text(json.dumps(totals,indent=2)+"\n")
+
+          def entries(path):
+              with zipfile.ZipFile(path) as z:
+                  return {i.filename: hashlib.sha256(z.read(i.filename)).hexdigest()
+                          for i in z.infolist() if not i.is_dir()}
+          def compare(a,b):
+              A,B=entries(a),entries(b)
+              common=sorted(A.keys() & B.keys())
+              return {
+                "a":str(a),"b":str(b),
+                "a_entries":len(A),"b_entries":len(B),
+                "common":len(common),
+                "identical":sum(A[k]==B[k] for k in common),
+                "changed":[k for k in common if A[k]!=B[k]],
+                "added":sorted(B.keys()-A.keys()),
+                "removed":sorted(A.keys()-B.keys())
+              }
+          for kind in ("debug","release"):
+              result=compare(E/"baseline"/f"application-{kind}.apk", E/"candidate"/f"application-{kind}.apk")
+              (E/"analysis"/f"apk-{kind}-compare.json").write_text(json.dumps(result,indent=2)+"\n")
+              result=compare(E/"baseline"/f"constellation-{kind}.aar", E/"candidate"/f"constellation-{kind}.aar")
+              (E/"analysis"/f"aar-{kind}-compare.json").write_text(json.dumps(result,indent=2)+"\n")
+          PY
+
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          for side in baseline candidate; do
+            for build in debug release; do
+              apk="$E/$side/application-$build.apk"
+              "$AAPT" dump badging "$apk" > "$E/$side/aapt-$build.txt"
+              "$AAPT" dump permissions "$apk" > "$E/$side/permissions-$build.txt"
+              "$ZIPALIGN" -c -v 4 "$apk" > "$E/$side/zipalign-$build.txt"
+              set +e
+              "$APKSIGNER" verify --verbose --print-certs "$apk" > "$E/$side/apksigner-$build.txt" 2>&1
+              printf '%s\n' "$?" > "$E/$side/apksigner-$build-exit.txt"
+              set -e
+            done
+          done
+
+          test "$(cat "$E/baseline/apksigner-debug-exit.txt")" -eq 0
+          test "$(cat "$E/candidate/apksigner-debug-exit.txt")" -eq 0
+          diff -u "$E/baseline/permissions-debug.txt" "$E/candidate/permissions-debug.txt" > "$E/analysis/permissions-debug.diff" || true
+          diff -u "$E/baseline/permissions-release.txt" "$E/candidate/permissions-release.txt" > "$E/analysis/permissions-release.diff" || true
+
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-candidate-packaging
+          path: /tmp/final-candidate/
+          if-no-files-found: error
+
+  upgrade:
+    needs: qualify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-candidate-packaging
+          path: /tmp/final-candidate
+      - name: Verify package evidence before runtime
+        run: |
+          set -euo pipefail
+          cd /tmp/final-candidate
+          sha256sum -c SHA256SUMS
+          test -f baseline/application-debug.apk
+          test -f candidate/application-debug.apk
+      - name: Provision isolated Android 14 AOSP emulator
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate-runtime
+          mkdir -p "$E"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          IMAGE='system-images;android-34;default;x86_64'
+          "$SDKMANAGER" --list > "$E/sdk-list.txt" 2>&1
+          grep -q "$IMAGE" "$E/sdk-list.txt"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install emulator "$IMAGE" > "$E/sdk-install.txt" 2>&1
+          EMULATOR="$ANDROID_HOME/emulator/emulator"
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          printf 'no\n' | "$AVDMANAGER" create avd -n rcsfinal -k "$IMAGE" --device pixel --force > "$E/avd-create.txt" 2>&1
+          "$AVDMANAGER" list avd > "$E/avd-list.txt" 2>&1
+          grep -Fq 'Name: rcsfinal' "$E/avd-list.txt"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          nohup "$EMULATOR" -avd rcsfinal -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -camera-back none -camera-front none -no-metrics > "$E/emulator.log" 2>&1 &
+          echo $! > "$E/emulator.pid"
+          timeout 120 "$ADB" wait-for-device
+          for i in $(seq 1 180); do
+            if ! kill -0 "$(cat "$E/emulator.pid")" 2>/dev/null; then
+              tail -200 "$E/emulator.log" >&2 || true
+              exit 1
+            fi
+            test "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 && break
+            sleep 2
+          done
+          test "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1
+          "$ADB" shell getprop > "$E/getprop.txt"
+      - name: Enforce offline guest
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate-runtime
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          "$ADB" shell settings put global airplane_mode_on 1
+          "$ADB" shell svc wifi disable || true
+          "$ADB" shell svc data disable || true
+          "$ADB" shell settings get global airplane_mode_on > "$E/airplane-state.txt"
+          test "$(tr -d '\r\n ' < "$E/airplane-state.txt")" = "1"
+          "$ADB" shell ip route > "$E/ip-route.txt"
+          "$ADB" shell ip -6 route > "$E/ip6-route.txt"
+          ! grep -q '^default ' "$E/ip-route.txt"
+          ! grep -q '^default ' "$E/ip6-route.txt"
+          ! "$ADB" shell ping -c 1 -W 1 1.1.1.1 > "$E/ping.txt" 2>&1
+      - name: Baseline to final-candidate in-place upgrade
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate-runtime
+          P=/tmp/final-candidate
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          mkdir -p "$E/baseline" "$E/candidate"
+          "$ADB" install "$P/baseline/application-debug.apk" > "$E/baseline/install.txt" 2>&1
+          grep -q '^Success$' "$E/baseline/install.txt"
+          "$ADB" shell dumpsys package org.microg.gms > "$E/baseline/package.txt"
+          "$ADB" shell run-as org.microg.gms id > "$E/baseline/run-as-id.txt"
+          "$ADB" shell "run-as org.microg.gms sh -c 'mkdir -p files && printf final-candidate-baseline-marker > files/validation-marker.txt'"
+          "$ADB" shell run-as org.microg.gms cat files/validation-marker.txt > "$E/baseline/marker.txt"
+          grep -qx 'final-candidate-baseline-marker' "$E/baseline/marker.txt"
+          "$ADB" shell am start -W -n org.microg.gms/org.microg.gms.ui.MainSettingsActivity > "$E/baseline/start.txt" 2>&1
+          grep -q 'Status: ok' "$E/baseline/start.txt"
+          sleep 5
+          "$ADB" shell pidof 'org.microg.gms:ui' > "$E/baseline/ui-pid.txt"
+          test -s "$E/baseline/ui-pid.txt"
+          "$ADB" shell am force-stop org.microg.gms
+
+          "$ADB" install -r "$P/candidate/application-debug.apk" > "$E/candidate/replace-install.txt" 2>&1
+          grep -q '^Success$' "$E/candidate/replace-install.txt"
+          "$ADB" shell dumpsys package org.microg.gms > "$E/candidate/package.txt"
+          "$ADB" shell run-as org.microg.gms cat files/validation-marker.txt > "$E/candidate/marker-after-upgrade.txt"
+          grep -qx 'final-candidate-baseline-marker' "$E/candidate/marker-after-upgrade.txt"
+          "$ADB" logcat -c
+          "$ADB" shell am start -W -n org.microg.gms/org.microg.gms.ui.MainSettingsActivity > "$E/candidate/start.txt" 2>&1
+          grep -q 'Status: ok' "$E/candidate/start.txt"
+          sleep 8
+          "$ADB" shell pidof 'org.microg.gms:ui' > "$E/candidate/ui-pid.txt"
+          test -s "$E/candidate/ui-pid.txt"
+          "$ADB" logcat -d -v threadtime > "$E/candidate/logcat.txt"
+          grep -E 'FATAL EXCEPTION|ANR in org\.microg\.gms|Process: org\.microg\.gms' "$E/candidate/logcat.txt" > "$E/candidate/fatal-markers.txt" || true
+          test ! -s "$E/candidate/fatal-markers.txt"
+          "$ADB" shell ip route > "$E/candidate/ip-route-after-upgrade.txt"
+          "$ADB" shell ip -6 route > "$E/candidate/ip6-route-after-upgrade.txt"
+          ! grep -q '^default ' "$E/candidate/ip-route-after-upgrade.txt"
+          ! grep -q '^default ' "$E/candidate/ip6-route-after-upgrade.txt"
+          "$ADB" shell am force-stop org.microg.gms
+          "$ADB" uninstall org.microg.gms > "$E/candidate/uninstall.txt" 2>&1
+          grep -q '^Success$' "$E/candidate/uninstall.txt"
+      - name: Preserve runtime evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/final-candidate-runtime
+          mkdir -p "$E"
+          if test -f "$E/emulator.pid"; then
+            kill "$(cat "$E/emulator.pid")" 2>/dev/null || true
+            for i in $(seq 1 20); do
+              kill -0 "$(cat "$E/emulator.pid")" 2>/dev/null || break
+              sleep 1
+            done
+          fi
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-candidate-runtime
+          path: /tmp/final-candidate-runtime/
+          if-no-files-found: error

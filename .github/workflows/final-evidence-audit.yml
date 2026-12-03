@@ -1,0 +1,192 @@
+name: Final evidence audit
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/final-evidence-audit.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  SOURCE_RUN: "46842805304"
+  FINAL_SHA: fc410845122022d379665bdf0c963147c785f57a
+  FINAL_TREE: 4556fd5554cb703edb17ec92eac7f8cff93e6f1b
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-candidate-packaging
+          path: /tmp/package
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-candidate-runtime
+          path: /tmp/runtime
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Verify retained manifests and exact source
+        run: |
+          set -euo pipefail
+          O=/tmp/audit
+          mkdir -p "$O"
+          (cd /tmp/package && sha256sum -c SHA256SUMS) > "$O/package-manifest-verification.txt"
+          (cd /tmp/runtime && sha256sum -c SHA256SUMS) > "$O/runtime-manifest-verification.txt"
+          test "$(cat /tmp/package/source/candidate-commit.txt)" = "$FINAL_SHA"
+          test "$(cat /tmp/package/source/candidate-tree.txt)" = "$FINAL_TREE"
+
+      - name: Build compact package and ABI audit
+        run: |
+          set -euo pipefail
+          O=/tmp/audit
+          cp /tmp/package/analysis/test-summary.json "$O/"
+          cp /tmp/package/analysis/apk-debug-compare.json "$O/"
+          cp /tmp/package/analysis/apk-release-compare.json "$O/"
+          cp /tmp/package/analysis/aar-debug-compare.json "$O/"
+          cp /tmp/package/analysis/aar-release-compare.json "$O/"
+          cp /tmp/package/source/baseline-commit.txt "$O/"
+          cp /tmp/package/source/baseline-tree.txt "$O/"
+          cp /tmp/package/source/candidate-commit.txt "$O/"
+          cp /tmp/package/source/candidate-tree.txt "$O/"
+          cp /tmp/package/source/followup-only.diff "$O/"
+          cp /tmp/package/source/baseline-to-final.stat "$O/"
+          cp /tmp/package/analysis/permissions-debug.diff "$O/"
+          cp /tmp/package/analysis/permissions-release.diff "$O/"
+
+          grep -E 'BUILD SUCCESSFUL|actionable tasks' /tmp/package/candidate-build.txt | tail -10 > "$O/candidate-build-summary.txt" || true
+          grep -E 'BUILD SUCCESSFUL|actionable tasks' /tmp/package/baseline-build.txt | tail -10 > "$O/baseline-build-summary.txt" || true
+
+          {
+            for side in baseline candidate; do
+              for build in debug release; do
+                f="/tmp/package/$side/application-$build.apk"
+                printf '%s application-%s bytes=' "$side" "$build"
+                stat -c '%s' "$f"
+                sha256sum "$f"
+              done
+              for build in debug release; do
+                f="/tmp/package/$side/constellation-$build.aar"
+                printf '%s constellation-%s bytes=' "$side" "$build"
+                stat -c '%s' "$f"
+                sha256sum "$f"
+              done
+            done
+          } > "$O/package-identities.txt"
+
+          for side in baseline candidate; do
+            grep -E 'Signer #1 certificate SHA-256 digest|Verified using v' "/tmp/package/$side/apksigner-debug.txt" > "$O/$side-debug-signing.txt" || true
+            cat "/tmp/package/$side/apksigner-release-exit.txt" > "$O/$side-release-signing-exit.txt"
+          done
+          diff -u "$O/baseline-debug-signing.txt" "$O/candidate-debug-signing.txt" > "$O/debug-signing.diff" || true
+
+          mkdir -p /tmp/jars/baseline /tmp/jars/candidate
+          unzip -p /tmp/package/baseline/constellation-debug.aar classes.jar > /tmp/jars/baseline/classes.jar
+          unzip -p /tmp/package/candidate/constellation-debug.aar classes.jar > /tmp/jars/candidate/classes.jar
+          python - <<'PY'
+          import zipfile,hashlib,json,pathlib
+          O=pathlib.Path("/tmp/audit")
+          def inv(p):
+              with zipfile.ZipFile(p) as z:
+                  return {i.filename:hashlib.sha256(z.read(i.filename)).hexdigest()
+                          for i in z.infolist() if not i.is_dir()}
+          a=inv("/tmp/jars/baseline/classes.jar")
+          b=inv("/tmp/jars/candidate/classes.jar")
+          common=sorted(a.keys() & b.keys())
+          result={
+              "baseline_entries":len(a),"candidate_entries":len(b),"common":len(common),
+              "identical":sum(a[k]==b[k] for k in common),
+              "changed":[k for k in common if a[k]!=b[k]],
+              "added":sorted(b.keys()-a.keys()),"removed":sorted(a.keys()-b.keys())
+          }
+          (O/"classes-jar-compare.json").write_text(json.dumps(result,indent=2)+"\n")
+          PY
+
+          for side in baseline candidate; do
+            javap -classpath "/tmp/jars/$side/classes.jar" -public               org.microg.gms.constellation.core.verification.Ts43VerifierKt               > "$O/$side-Ts43VerifierKt-public.txt"
+            javap -classpath "/tmp/jars/$side/classes.jar" -public               org.microg.gms.constellation.core.verification.Ts43ApiException               > "$O/$side-Ts43ApiException-public.txt"
+          done
+          diff -u "$O/baseline-Ts43VerifierKt-public.txt" "$O/candidate-Ts43VerifierKt-public.txt" > "$O/Ts43VerifierKt-public.diff" || true
+          diff -u "$O/baseline-Ts43ApiException-public.txt" "$O/candidate-Ts43ApiException-public.txt" > "$O/Ts43ApiException-public.diff" || true
+
+      - name: Build compact runtime audit
+        run: |
+          set -euo pipefail
+          O=/tmp/audit
+          cp /tmp/runtime/airplane-state.txt "$O/runtime-airplane-state.txt"
+          cp /tmp/runtime/ip-route.txt "$O/runtime-ip-route.txt"
+          cp /tmp/runtime/ip6-route.txt "$O/runtime-ip6-route.txt"
+          cp /tmp/runtime/baseline/install.txt "$O/runtime-baseline-install.txt"
+          cp /tmp/runtime/baseline/marker.txt "$O/runtime-baseline-marker.txt"
+          cp /tmp/runtime/baseline/start.txt "$O/runtime-baseline-start.txt"
+          cp /tmp/runtime/baseline/ui-pid.txt "$O/runtime-baseline-ui-pid.txt"
+          cp /tmp/runtime/candidate/replace-install.txt "$O/runtime-candidate-replace-install.txt"
+          cp /tmp/runtime/candidate/marker-after-upgrade.txt "$O/runtime-candidate-marker-after-upgrade.txt"
+          cp /tmp/runtime/candidate/start.txt "$O/runtime-candidate-start.txt"
+          cp /tmp/runtime/candidate/ui-pid.txt "$O/runtime-candidate-ui-pid.txt"
+          cp /tmp/runtime/candidate/fatal-markers.txt "$O/runtime-candidate-fatal-markers.txt"
+          cp /tmp/runtime/candidate/uninstall.txt "$O/runtime-candidate-uninstall.txt"
+          cp /tmp/runtime/candidate/ip-route-after-upgrade.txt "$O/runtime-candidate-ip-route-after-upgrade.txt"
+          cp /tmp/runtime/candidate/ip6-route-after-upgrade.txt "$O/runtime-candidate-ip6-route-after-upgrade.txt"
+
+          python - <<'PY'
+          import json,re,pathlib
+          O=pathlib.Path("/tmp/audit")
+          def package(path):
+              s=pathlib.Path(path).read_text(errors="replace")
+              def one(p):
+                  m=re.search(p,s)
+                  return m.group(1).strip() if m else None
+              return {
+                  "userId":one(r"userId=(\d+)"),
+                  "firstInstallTime":one(r"firstInstallTime=([^\n]+)"),
+                  "lastUpdateTime":one(r"lastUpdateTime=([^\n]+)"),
+                  "ceDataInode":one(r"ceDataInode=(\d+)"),
+                  "dataDir":one(r"dataDir=([^\n]+)"),
+                  "signatures":one(r"signatures=PackageSignatures\{([^\n]+)")
+              }
+          result={
+              "baseline":package("/tmp/runtime/baseline/package.txt"),
+              "candidate":package("/tmp/runtime/candidate/package.txt"),
+              "baseline_marker":pathlib.Path("/tmp/runtime/baseline/marker.txt").read_text().strip(),
+              "candidate_marker":pathlib.Path("/tmp/runtime/candidate/marker-after-upgrade.txt").read_text().strip(),
+              "candidate_fatal_marker_bytes":pathlib.Path("/tmp/runtime/candidate/fatal-markers.txt").stat().st_size,
+          }
+          (O/"runtime-upgrade-summary.json").write_text(json.dumps(result,indent=2)+"\n")
+          PY
+
+          cd "$O"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+
+      - name: Print compact audit
+        run: |
+          set -euo pipefail
+          O=/tmp/audit
+          for f in test-summary.json apk-debug-compare.json apk-release-compare.json aar-debug-compare.json aar-release-compare.json classes-jar-compare.json runtime-upgrade-summary.json package-identities.txt; do
+            echo "===== $f ====="
+            cat "$O/$f"
+          done
+          for f in Ts43VerifierKt-public.diff Ts43ApiException-public.diff debug-signing.diff permissions-debug.diff permissions-release.diff; do
+            echo "===== $f bytes ====="
+            stat -c '%s' "$O/$f"
+          done
+          echo "===== release signing exits ====="
+          paste "$O/baseline-release-signing-exit.txt" "$O/candidate-release-signing-exit.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-evidence-audit
+          path: /tmp/audit/
+          if-no-files-found: error

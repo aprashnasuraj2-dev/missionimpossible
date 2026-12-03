@@ -1,0 +1,151 @@
+name: Retained binary audit
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/binary-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: application-packaging-evidence
+          path: /tmp/input
+          run-id: 46812365199
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Verify retained evidence and binaries
+        run: |
+          set -euo pipefail
+          cd /tmp/input
+          sha256sum -c evidence.sha256 > /tmp/evidence-manifest-check.txt
+          test "$(cat baseline-source.txt | sed -n '1p')" = d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          test "$(cat baseline-source.txt | sed -n '2p')" = 8630ba8fa5113ad14f904e1eca7b8410e5d5358b
+          test "$(cat candidate-source.txt | sed -n '1p')" = 070a2a441c3235df482b40cb92ecfcb2446670f6
+          test "$(cat candidate-source.txt | sed -n '2p')" = b837d692614af2ad440a32e48bba3cbde8e02c0b
+          test ! -s baseline-final-status.txt
+          test ! -s candidate-final-status.txt
+          mkdir -p /tmp/audit
+          cp /tmp/evidence-manifest-check.txt /tmp/audit/
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, zipfile, subprocess, difflib
+          root=Path('/tmp/input')
+          out=Path('/tmp/audit')
+          def digest(p):
+              h=hashlib.sha256()
+              with p.open('rb') as f:
+                  for chunk in iter(lambda:f.read(4*1024*1024),b''): h.update(chunk)
+              return h.hexdigest()
+          def check_expected(label):
+              p=root/label
+              expected={}
+              for line in (p/'SHA256SUMS').read_text().splitlines():
+                  h,name=line.split(None,1)
+                  expected[Path(name.strip()).name]=h
+              actual={}
+              for name in ['application.apk','constellation-core-debug.aar','constellation-classes.jar']:
+                  actual[name]=digest(p/name)
+                  assert expected[name]==actual[name], (label,name,expected[name],actual[name])
+              return actual
+          retained={'baseline':check_expected('baseline'),'candidate':check_expected('candidate')}
+          def zip_map(path):
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None
+                  names=z.namelist()
+                  assert len(names)==len(set(names))
+                  d={}
+                  for n in names:
+                      if n.endswith('/'): continue
+                      d[n]=hashlib.sha256(z.read(n)).hexdigest()
+                  return d
+          def compare_maps(a,b):
+              sa,sb=set(a),set(b)
+              common=sa&sb
+              return {
+                  'added':sorted(sb-sa),
+                  'removed':sorted(sa-sb),
+                  'changed':sorted(n for n in common if a[n]!=b[n]),
+                  'identical':sum(a[n]==b[n] for n in common),
+                  'common':len(common),
+              }
+          apk_b=zip_map(root/'baseline/application.apk')
+          apk_c=zip_map(root/'candidate/application.apk')
+          aar_b=zip_map(root/'baseline/constellation-core-debug.aar')
+          aar_c=zip_map(root/'candidate/constellation-core-debug.aar')
+          cls_b=zip_map(root/'baseline/constellation-classes.jar')
+          cls_c=zip_map(root/'candidate/constellation-classes.jar')
+          apk_diff=compare_maps(apk_b,apk_c)
+          aar_diff=compare_maps(aar_b,aar_c)
+          class_diff=compare_maps(cls_b,cls_c)
+          previous=json.loads((root/'package-comparison.json').read_text())
+          assert previous['baseline']['applicationId']=='org.microg.gms'
+          assert previous['candidate']['applicationId']=='org.microg.gms'
+          assert previous['baseline']['versionCode']==previous['candidate']['versionCode']
+          assert previous['baseline']['versionName']==previous['candidate']['versionName']
+          summary={
+              'retainedSha256':retained,
+              'packageComparison':previous,
+              'apkEntryComparison':apk_diff,
+              'aarEntryComparison':aar_diff,
+              'classEntryComparison':class_diff,
+          }
+          (out/'audit-summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+          for name,data in [('apk-entry-diff.txt',apk_diff),('aar-entry-diff.txt',aar_diff),('class-entry-diff.txt',class_diff)]:
+              lines=[]
+              for key in ['added','removed','changed']:
+                  lines.append(key.upper())
+                  lines.extend(data[key])
+              (out/name).write_text('\n'.join(lines)+'\n')
+          print(json.dumps(summary,indent=2))
+          PY
+      - name: Recheck APK alignment signing and package identity
+        run: |
+          set -euo pipefail
+          BT="${ANDROID_HOME}/build-tools/35.0.0"
+          test -x "$BT/apksigner"
+          test -x "$BT/zipalign"
+          test -x "$BT/aapt"
+          for label in baseline candidate; do
+            apk="/tmp/input/$label/application.apk"
+            "$BT/zipalign" -c -v 4 "$apk" > "/tmp/audit/$label-zipalign.txt" 2>&1
+            "$BT/apksigner" verify --verbose --print-certs "$apk" > "/tmp/audit/$label-apksigner.txt" 2>&1
+            "$BT/aapt" dump badging "$apk" > "/tmp/audit/$label-aapt-badging.txt" 2>&1
+            grep -q "package: name='org.microg.gms'" "/tmp/audit/$label-aapt-badging.txt"
+          done
+      - name: Compare retained JVM declarations
+        run: |
+          set -euo pipefail
+          for label in baseline candidate; do
+            jar="/tmp/input/$label/constellation-classes.jar"
+            mapfile -t names < <(unzip -Z1 "$jar" | grep '\.class$' | grep -v '^META-INF/' | sed 's#/#.#g;s#\.class$##' | sort)
+            : > "/tmp/audit/$label-jvm.txt"
+            for ((i=0;i<${#names[@]};i+=60)); do
+              javap -classpath "$jar" -protected -s "${names[@]:i:60}" >> "/tmp/audit/$label-jvm.txt"
+            done
+          done
+          diff -u /tmp/audit/baseline-jvm.txt /tmp/audit/candidate-jvm.txt > /tmp/audit/jvm.diff || true
+          grep -A 30 -B 5 'Ts43CookieJar' /tmp/audit/jvm.diff > /tmp/audit/ts43-jvm-focus.txt || true
+      - name: Final audit manifest
+        run: |
+          set -euo pipefail
+          cd /tmp/audit
+          find . -type f ! -name audit.sha256 -print0 | sort -z | xargs -0 sha256sum > audit.sha256
+          cat audit-summary.json
+          echo '--- focused class diff ---'
+          cat class-entry-diff.txt
+          echo '--- focused JVM diff ---'
+          cat ts43-jvm-focus.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-audit-evidence
+          path: /tmp/audit/
+          if-no-files-found: error

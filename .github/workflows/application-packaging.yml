@@ -1,0 +1,145 @@
+name: Application packaging evidence
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/application-packaging.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: 070a2a441c3235df482b40cb92ecfcb2446670f6
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Establish immutable sources and environment
+        run: |
+          set -euo pipefail
+          E=/tmp/application-packaging
+          mkdir -p "$E"
+          test "$(git -C baseline rev-parse HEAD)" = d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          test "$(git -C candidate rev-parse HEAD)" = 070a2a441c3235df482b40cb92ecfcb2446670f6
+          for checkout in baseline candidate; do
+            test -z "$(git -C "$checkout" status --porcelain)"
+            {
+              git -C "$checkout" rev-parse HEAD
+              git -C "$checkout" rev-parse HEAD^{tree}
+            } > "$E/$checkout-source.txt"
+          done
+          java -version > "$E/java.txt" 2>&1
+          printf 'ANDROID_HOME=%s\n' "${ANDROID_HOME:-}" > "$E/android-sdk-location.txt"
+          test -x baseline/gradlew
+          test -x candidate/gradlew
+      - name: Build real VtmUserDebug APK and constellation debug AAR
+        run: |
+          set -euo pipefail
+          E=/tmp/application-packaging
+          for checkout in baseline candidate; do
+            (
+              cd "$checkout"
+              ./gradlew :play-services-core:assembleVtmUserDebug :play-services-constellation-core:assembleDebug \
+                --no-daemon --no-configuration-cache --no-build-cache --rerun-tasks --console=plain
+            ) > "$E/$checkout-build.txt" 2>&1
+          done
+      - name: Retain and inspect package binaries
+        run: |
+          set -euo pipefail
+          E=/tmp/application-packaging
+          BT="${ANDROID_HOME}/build-tools/35.0.0"
+          test -x "$BT/apksigner"
+          test -x "$BT/zipalign"
+          test -x "$BT/aapt"
+          for checkout in baseline candidate; do
+            out="$E/$checkout"
+            mkdir -p "$out"
+            mapfile -t apks < <(find "$checkout/play-services-core/build/outputs/apk" -type f -name '*.apk' | sort)
+            test "${#apks[@]}" -eq 1
+            apk="${apks[0]}"
+            cp "$apk" "$out/application.apk"
+            mapfile -t aars < <(find "$checkout/play-services-constellation/core/build/outputs/aar" -type f -name '*debug.aar' | sort)
+            test "${#aars[@]}" -eq 1
+            cp "${aars[0]}" "$out/constellation-core-debug.aar"
+            sha256sum "$out/application.apk" "$out/constellation-core-debug.aar" > "$out/SHA256SUMS"
+            unzip -t "$out/application.apk" > "$out/apk-zip-test.txt"
+            unzip -Z1 "$out/application.apk" > "$out/apk-files.txt"
+            unzip -t "$out/constellation-core-debug.aar" > "$out/aar-zip-test.txt"
+            unzip -Z1 "$out/constellation-core-debug.aar" > "$out/aar-files.txt"
+            "$BT/zipalign" -c -v 4 "$out/application.apk" > "$out/zipalign.txt" 2>&1
+            "$BT/apksigner" verify --verbose --print-certs "$out/application.apk" > "$out/apksigner.txt" 2>&1
+            "$BT/aapt" dump badging "$out/application.apk" > "$out/aapt-badging.txt" 2>&1
+            "$BT/aapt" dump permissions "$out/application.apk" > "$out/aapt-permissions.txt" 2>&1
+            stat -c '%n %s bytes' "$out/application.apk" "$out/constellation-core-debug.aar" > "$out/sizes.txt"
+            grep -E '^classes([0-9]+)?\.dex$' "$out/apk-files.txt" > "$out/dex-files.txt" || true
+            grep -E '^lib/[^/]+/[^/]+\.so$' "$out/apk-files.txt" > "$out/native-libraries.txt" || true
+            unzip -p "$out/constellation-core-debug.aar" classes.jar > "$out/constellation-classes.jar"
+            test -s "$out/constellation-classes.jar"
+            sha256sum "$out/constellation-classes.jar" >> "$out/SHA256SUMS"
+            unzip -t "$out/constellation-classes.jar" > "$out/classes-jar-test.txt"
+            unzip -Z1 "$out/constellation-classes.jar" > "$out/classes-jar-files.txt"
+          done
+      - name: Compare retained binary metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          root=Path('/tmp/application-packaging')
+          def read(label):
+              p=root/label
+              badging=(p/'aapt-badging.txt').read_text(errors='replace')
+              m=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",badging)
+              assert m, f'package identity absent: {label}'
+              dex=(p/'dex-files.txt').read_text().splitlines()
+              libs=(p/'native-libraries.txt').read_text().splitlines()
+              apk=(p/'application.apk').stat()
+              aar=(p/'constellation-core-debug.aar').stat()
+              classes=(p/'classes-jar-files.txt').read_text().splitlines()
+              return {
+                  'applicationId':m.group(1),'versionCode':m.group(2),'versionName':m.group(3),
+                  'apkBytes':apk.st_size,'aarBytes':aar.st_size,
+                  'dexFiles':dex,'nativeLibraries':len(libs),
+                  'constellationClassEntries':sum(x.endswith('.class') for x in classes),
+              }
+          b,c=read('baseline'),read('candidate')
+          assert b['applicationId']==c['applicationId']=='org.microg.gms'
+          assert b['versionCode']==c['versionCode']
+          assert b['versionName']==c['versionName']
+          (root/'package-comparison.json').write_text(json.dumps({'baseline':b,'candidate':c},indent=2)+'\n')
+          PY
+      - name: Preserve repository integrity
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/application-packaging
+          mkdir -p "$E"
+          for checkout in baseline candidate; do
+            if test -d "$checkout/.git"; then
+              git -C "$checkout" status --porcelain > "$E/$checkout-final-status.txt"
+              test ! -s "$E/$checkout-final-status.txt"
+            fi
+          done
+          cd "$E"
+          find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 -r sha256sum > evidence.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-packaging-evidence
+          path: /tmp/application-packaging/
+          if-no-files-found: error

@@ -1,0 +1,157 @@
+name: Representative release packaging
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/release-packaging.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+jobs:
+  release-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: 070a2a441c3235df482b40cb92ecfcb2446670f6
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Establish immutable sources and environment
+        run: |
+          set -euo pipefail
+          E=/tmp/release-packaging
+          mkdir -p "$E"
+          test "$(git -C baseline rev-parse HEAD)" = d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          test "$(git -C candidate rev-parse HEAD)" = 070a2a441c3235df482b40cb92ecfcb2446670f6
+          for checkout in baseline candidate; do
+            test -z "$(git -C "$checkout" status --porcelain)"
+            {
+              git -C "$checkout" rev-parse HEAD
+              git -C "$checkout" rev-parse HEAD^{tree}
+            } > "$E/$checkout-source.txt"
+          done
+          java -version > "$E/java.txt" 2>&1
+          printf 'ANDROID_HOME=%s\n' "${ANDROID_HOME:-}" > "$E/android-sdk-location.txt"
+
+      - name: Build exact VtmUserRelease applications
+        run: |
+          set -euo pipefail
+          E=/tmp/release-packaging
+          for checkout in baseline candidate; do
+            (
+              cd "$checkout"
+              ./gradlew :play-services-core:assembleVtmUserRelease \
+                --no-daemon --no-configuration-cache --no-build-cache --rerun-tasks --console=plain
+            ) > "$E/$checkout-build.txt" 2>&1
+          done
+
+      - name: Retain and inspect release packages
+        run: |
+          set -euo pipefail
+          E=/tmp/release-packaging
+          BT="${ANDROID_HOME}/build-tools/35.0.0"
+          test -x "$BT/apksigner"
+          test -x "$BT/zipalign"
+          test -x "$BT/aapt"
+          for checkout in baseline candidate; do
+            out="$E/$checkout"
+            mkdir -p "$out"
+            mapfile -t apks < <(find "$checkout/play-services-core/build/outputs/apk" -type f -name '*.apk' | sort)
+            test "${#apks[@]}" -eq 1
+            cp "${apks[0]}" "$out/application-release.apk"
+            sha256sum "$out/application-release.apk" > "$out/SHA256SUMS"
+            stat -c '%n %s bytes' "$out/application-release.apk" > "$out/sizes.txt"
+            unzip -t "$out/application-release.apk" > "$out/apk-zip-test.txt"
+            unzip -Z1 "$out/application-release.apk" > "$out/apk-files.txt"
+            "$BT/zipalign" -c -v 4 "$out/application-release.apk" > "$out/zipalign.txt" 2>&1
+            "$BT/aapt" dump badging "$out/application-release.apk" > "$out/aapt-badging.txt" 2>&1
+            "$BT/aapt" dump permissions "$out/application-release.apk" > "$out/aapt-permissions.txt" 2>&1
+            set +e
+            "$BT/apksigner" verify --verbose --print-certs "$out/application-release.apk" > "$out/apksigner.txt" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$out/apksigner-exit-code.txt"
+            grep -E '^classes([0-9]+)?\.dex$' "$out/apk-files.txt" > "$out/dex-files.txt" || true
+            grep -E '^lib/[^/]+/[^/]+\.so$' "$out/apk-files.txt" > "$out/native-libraries.txt" || true
+          done
+
+      - name: Compare retained release package content
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib, json, re
+
+          root=Path('/tmp/release-packaging')
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          def inspect(label):
+              p=root/label
+              apk=p/'application-release.apk'
+              badging=(p/'aapt-badging.txt').read_text(errors='replace')
+              m=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",badging)
+              assert m, f'package identity absent: {label}'
+              with ZipFile(apk) as z:
+                  entries={n:sha(z.read(n)) for n in z.namelist() if not n.endswith('/')}
+              return {
+                  'applicationId':m.group(1),'versionCode':m.group(2),'versionName':m.group(3),
+                  'apkBytes':apk.stat().st_size,
+                  'apkSha256':sha(apk.read_bytes()),
+                  'dexFiles':(p/'dex-files.txt').read_text().splitlines(),
+                  'nativeLibraries':len((p/'native-libraries.txt').read_text().splitlines()),
+                  'apksignerExitCode':int((p/'apksigner-exit-code.txt').read_text().strip()),
+                  'entries':entries,
+              }
+          b,c=inspect('baseline'),inspect('candidate')
+          assert b['applicationId']==c['applicationId']=='org.microg.gms'
+          assert b['versionCode']==c['versionCode']
+          assert b['versionName']==c['versionName']
+          bk,ck=set(b['entries']),set(c['entries'])
+          common=sorted(bk&ck)
+          changed=[n for n in common if b['entries'][n]!=c['entries'][n]]
+          summary={
+              'baseline':{k:v for k,v in b.items() if k!='entries'},
+              'candidate':{k:v for k,v in c.items() if k!='entries'},
+              'commonEntries':len(common),
+              'identicalEntries':sum(b['entries'][n]==c['entries'][n] for n in common),
+              'changedEntries':changed,
+              'addedEntries':sorted(ck-bk),
+              'removedEntries':sorted(bk-ck),
+          }
+          (root/'release-package-comparison.json').write_text(json.dumps(summary,indent=2)+'\n')
+          PY
+
+      - name: Preserve qualification integrity
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/release-packaging
+          for checkout in baseline candidate; do
+            if test -d "$checkout/.git"; then
+              git -C "$checkout" status --porcelain > "$E/$checkout-final-status.txt"
+              test ! -s "$E/$checkout-final-status.txt"
+            fi
+          done
+          cd "$E"
+          find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 -r sha256sum > evidence.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-packaging-evidence
+          path: /tmp/release-packaging/
+          if-no-files-found: error

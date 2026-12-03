@@ -1,0 +1,11 @@
+case,build,messages,carrier_path,activation,sim_configuration,status,evidence
+M01,upstream_master,current_stable,UPI,fresh,single,BLOCKED,
+M02,canonical_3360,current_stable,UPI,fresh,single,BLOCKED,
+M03,candidate,current_stable,UPI,fresh,single,BLOCKED,
+M04,upstream_master,current_stable,TS43,fresh,single,BLOCKED,
+M05,canonical_3360,current_stable,TS43,fresh,single,BLOCKED,
+M06,candidate,current_stable,TS43,fresh,single,BLOCKED,
+M07,candidate,recent_stable_1,UPI,prior_verified,single,BLOCKED,
+M08,candidate,recent_stable_2,TS43,prior_verified,single,BLOCKED,
+M09,candidate,current_stable,UPI,fresh,dual,BLOCKED,
+M10,candidate,current_stable,TS43,fresh,dual_or_esim,BLOCKED,

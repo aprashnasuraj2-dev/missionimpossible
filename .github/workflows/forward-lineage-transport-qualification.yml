@@ -1,0 +1,179 @@
+name: PR4013 TS.43 transport qualification
+
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/forward-lineage-transport-qualification.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PR4013_SHA: 18a4c216b0b3178006727e16f8ac34e5ecc51aa4
+  BASELINE_SHA: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+  FINAL_SHA: fc410845122022d379665bdf0c963147c785f57a
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact transport reference
+        uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: ${{ env.FINAL_SHA }}
+          fetch-depth: 0
+          path: final
+
+      - name: Checkout pristine PR4013 baseline
+        uses: actions/checkout@v4
+        with:
+          repository: djamelghorab/GmsCore
+          ref: ${{ env.PR4013_SHA }}
+          fetch-depth: 0
+          path: baseline
+
+      - name: Checkout PR4013 patch target
+        uses: actions/checkout@v4
+        with:
+          repository: djamelghorab/GmsCore
+          ref: ${{ env.PR4013_SHA }}
+          fetch-depth: 0
+          path: patched
+
+      - name: Use repository-supported Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate and apply exact transport delta
+        run: |
+          set -euo pipefail
+          E=/tmp/forward-lineage-qualification
+          mkdir -p "$E"
+          SRC=play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+          TEST=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt
+          test "$(git -C final rev-parse HEAD)" = "$FINAL_SHA"
+          test "$(git -C baseline rev-parse HEAD)" = "$PR4013_SHA"
+          test "$(git -C patched rev-parse HEAD)" = "$PR4013_SHA"
+          git -C final cat-file -e "$BASELINE_SHA^{commit}"
+          git -C final diff --binary --full-index "$BASELINE_SHA..$FINAL_SHA" -- "$SRC" "$TEST" > "$E/transport.patch"
+          test -s "$E/transport.patch"
+          sha256sum "$E/transport.patch" > "$E/transport.patch.sha256"
+          git -C patched apply --check "$E/transport.patch"
+          git -C patched apply "$E/transport.patch"
+          grep -q 'catch (e: SecurityException)' "patched/$SRC"
+          grep -q 'MAX_EAP_AKA_ATTEMPTS = 3' "patched/$SRC"
+          grep -q 'thirdEapChallengeCanCompleteOnFourthRequest' "patched/$TEST"
+          grep -q 'nonSuccessEapStatusIsPreservedWhenErrorBodyWouldFailToRead' "patched/$TEST"
+          git -C patched diff --check
+          git -C patched diff -- "$SRC" > "$E/patched-verifier.diff"
+          git -C patched diff --no-index /dev/null "patched/$TEST" > "$E/patched-test.diff" || test $? -eq 1
+          git -C patched add "$SRC" "$TEST"
+          git -C patched write-tree > "$E/patched-tree.txt"
+          git -C patched diff --cached --stat > "$E/patched-stat.txt"
+          git -C patched diff --cached --check
+
+      - name: Run patched transport tests
+        working-directory: patched
+        run: |
+          set -euo pipefail
+          E=/tmp/forward-lineage-qualification
+          ./gradlew :play-services-constellation-core:testDebugUnitTest --no-build-cache --rerun-tasks --no-configuration-cache > "$E/test.txt" 2>&1
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path("play-services-constellation/core/build/test-results/testDebugUnitTest")
+          totals = {"tests":0, "failures":0, "errors":0, "skipped":0, "files":0}
+          for p in sorted(root.glob("TEST-*.xml")):
+              x = ET.parse(p).getroot()
+              totals["files"] += 1
+              for k in ("tests","failures","errors","skipped"):
+                  totals[k] += int(x.attrib.get(k,0))
+          assert totals["tests"] > 0
+          assert totals["failures"] == totals["errors"] == 0
+          pathlib.Path("/tmp/forward-lineage-qualification/test-summary.json").write_text(json.dumps(totals, indent=2) + "\n")
+          PY
+
+      - name: Assemble patched debug and release
+        working-directory: patched
+        run: |
+          set -euo pipefail
+          E=/tmp/forward-lineage-qualification
+          ./gradlew :play-services-constellation-core:assembleDebug --no-build-cache --rerun-tasks --no-configuration-cache > "$E/assemble-debug.txt" 2>&1
+          ./gradlew :play-services-constellation-core:assembleRelease --no-build-cache --rerun-tasks --no-configuration-cache > "$E/assemble-release.txt" 2>&1
+
+      - name: Compare baseline and patched lint failures
+        run: |
+          set -euo pipefail
+          E=/tmp/forward-lineage-qualification
+          run_lint() {
+            dir="$1"
+            out="$2"
+            set +e
+            (cd "$dir" && ./gradlew :play-services-constellation-core:lintDebug --no-build-cache --rerun-tasks --no-configuration-cache) > "$E/$out-build.txt" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$E/$out-exit.txt"
+            report="$dir/play-services-constellation/core/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+            test -f "$report"
+            cp "$report" "$E/$out-lint.txt"
+          }
+          run_lint baseline baseline
+          run_lint patched patched
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          E=Path("/tmp/forward-lineage-qualification")
+          def errors(name):
+              text=(E/f"{name}-lint.txt").read_text(errors="replace")
+              rows=[]
+              for line in text.splitlines():
+                  if " Error: " not in line:
+                      continue
+                  # Compare source-relative diagnostic identity and message.
+                  # A transport edit can legitimately shift an unchanged diagnostic's line number.
+                  line=re.sub(r"^.*?/play-services-constellation/", "play-services-constellation/", line)
+                  line=re.sub(r":[0-9]+: Error: ", ": Error: ", line)
+                  rows.append(line)
+              return sorted(rows)
+          b=errors("baseline")
+          p=errors("patched")
+          assert b, "Expected known PR4013 baseline lint errors"
+          assert b == p, (b,p)
+          summary={
+              "baseline_exit": int((E/"baseline-exit.txt").read_text().strip()),
+              "patched_exit": int((E/"patched-exit.txt").read_text().strip()),
+              "baseline_error_count": len(b),
+              "patched_error_count": len(p),
+              "identical_error_set": b == p,
+              "errors": p,
+          }
+          (E/"lint-equivalence.json").write_text(json.dumps(summary,indent=2)+"\n")
+          PY
+
+      - name: Record exact qualification evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/forward-lineage-qualification
+          mkdir -p "$E"
+          {
+            echo "pr4013_sha=$PR4013_SHA"
+            echo "transport_final_sha=$FINAL_SHA"
+            echo "transport_baseline_sha=$BASELINE_SHA"
+            echo "qualification_head=${{ github.sha }}"
+            echo "java_version=$(java -version 2>&1 | head -1)"
+            test -f "$E/patched-tree.txt" && echo "patched_tree=$(cat "$E/patched-tree.txt")"
+          } > "$E/summary.txt"
+          find "$E" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$E/SHA256SUMS"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forward-lineage-transport-qualification
+          path: /tmp/forward-lineage-qualification/
+          if-no-files-found: error

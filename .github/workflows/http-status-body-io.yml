@@ -1,0 +1,265 @@
+name: TS.43 HTTP-status/body-IO precedence
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/http-status-body-io.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FINAL_SHA: dc77dd6739430f0e305da122d53221ba00ec83e1
+  FINAL_TREE: ae18fc33e2c9a9e8af3cffaf5249602a876bbde6
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+
+jobs:
+  precedence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: ${{ env.FINAL_SHA }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Verify exact final candidate
+        run: |
+          set -euo pipefail
+          E=/tmp/http-status-body-io
+          mkdir -p "$E"
+          git rev-parse HEAD > "$E/source-commit.txt"
+          git rev-parse HEAD^{tree} > "$E/source-tree.txt"
+          git status --porcelain=v1 > "$E/source-status-before.txt"
+          test "$(cat "$E/source-commit.txt")" = "$FINAL_SHA"
+          test "$(cat "$E/source-tree.txt")" = "$FINAL_TREE"
+          test ! -s "$E/source-status-before.txt"
+
+      - name: Add qualification-only reproducer
+        run: |
+          set -euo pipefail
+          T=play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43HttpStatusBodyIoExperimentTest.kt
+          cat > "$T" <<'KOTLIN'
+          package org.microg.gms.constellation.core.verification
+
+          import android.content.Context
+          import android.content.pm.PackageInfo
+          import android.content.pm.PackageManager
+          import android.telephony.TelephonyManager
+          import okhttp3.MediaType.Companion.toMediaType
+          import okhttp3.OkHttpClient
+          import okhttp3.Protocol
+          import okhttp3.Response
+          import okhttp3.ResponseBody
+          import okio.Buffer
+          import okio.BufferedSource
+          import okio.Source
+          import okio.Timeout
+          import okio.buffer
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertTrue
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          import org.microg.gms.constellation.core.proto.ServiceEntitlementRequest
+          import org.microg.gms.constellation.core.verification.ts43.EapAkaService
+          import org.mockito.Mockito.mock
+          import org.mockito.Mockito.`when`
+          import org.robolectric.RobolectricTestRunner
+          import org.robolectric.annotation.Config
+          import java.io.IOException
+          import java.lang.reflect.InvocationTargetException
+          import java.util.concurrent.atomic.AtomicInteger
+
+          @RunWith(RobolectricTestRunner::class)
+          @Config(sdk = [34])
+          class Ts43HttpStatusBodyIoExperimentTest {
+              private val context = mock(Context::class.java)
+              private val telephony = mock(TelephonyManager::class.java)
+
+              init {
+                  val packages = mock(PackageManager::class.java)
+                  val info = mock(PackageInfo::class.java).apply { versionName = "test" }
+                  `when`(context.packageName).thenReturn("org.example.test")
+                  `when`(context.packageManager).thenReturn(packages)
+                  `when`(packages.getPackageInfo("org.example.test", 0)).thenReturn(info)
+                  `when`(telephony.simOperator).thenReturn("310260")
+                  `when`(telephony.subscriberId).thenReturn("310260000000000")
+                  `when`(telephony.imei).thenReturn("000000000000001")
+              }
+
+              @Test
+              fun currentCandidateLosesKnown503WhenErrorBodyReadThrows() {
+                  val reads = AtomicInteger()
+                  val history = mutableListOf<String>()
+                  val failure = runCatching {
+                      invokeBuildPayload(client(503, reads), history)
+                  }.exceptionOrNull()!!
+
+                  assertEquals("Ts43ApiException", failure.javaClass.simpleName)
+                  assertEquals(30, exceptionErrorCode(failure))
+                  assertEquals(-1, exceptionHttpStatus(failure))
+                  assertTrue(reads.get() > 0)
+                  assertEquals(1, history.count { it.startsWith("GET ") || it.startsWith("POST ") })
+                  assertEquals(0, history.count { it.startsWith("RESP ") })
+              }
+
+              @Test
+              fun proposedContractPreservesKnown503WithoutReadingErrorBody() {
+                  val reads = AtomicInteger()
+                  val history = mutableListOf<String>()
+                  val failure = runCatching {
+                      invokeBuildPayload(client(503, reads), history)
+                  }.exceptionOrNull()!!
+
+                  assertEquals("Ts43ApiException", failure.javaClass.simpleName)
+                  assertEquals(31, exceptionErrorCode(failure))
+                  assertEquals(503, exceptionHttpStatus(failure))
+                  assertEquals(0, reads.get())
+                  assertEquals(1, history.count { it.startsWith("GET ") || it.startsWith("POST ") })
+                  assertEquals(1, history.count { it.startsWith("RESP 503 ") })
+              }
+
+              private fun client(status: Int, reads: AtomicInteger): OkHttpClient {
+                  val body = object : ResponseBody() {
+                      override fun contentType() = "application/json".toMediaType()
+                      override fun contentLength() = -1L
+                      override fun source(): BufferedSource = object : Source {
+                          override fun read(sink: Buffer, byteCount: Long): Long {
+                              reads.incrementAndGet()
+                              throw IOException("synthetic error-body read failure")
+                          }
+                          override fun timeout(): Timeout = Timeout.NONE
+                          override fun close() = Unit
+                      }.buffer()
+                  }
+                  return OkHttpClient.Builder()
+                      .addInterceptor { chain ->
+                          Response.Builder()
+                              .request(chain.request())
+                              .protocol(Protocol.HTTP_1_1)
+                              .code(status)
+                              .message("Synthetic")
+                              .body(body)
+                              .build()
+                      }
+                      .build()
+              }
+
+              private fun invokeBuildPayload(
+                  client: OkHttpClient,
+                  history: MutableList<String>
+              ): ServiceEntitlementRequest? {
+                  val method = Class.forName("org.microg.gms.constellation.core.verification.Ts43VerifierKt")
+                      .declaredMethods.single { it.name == "buildOdsaRequestPayload" }
+                      .apply { isAccessible = true }
+                  return try {
+                      method.invoke(
+                          null,
+                          context,
+                          telephony,
+                          EapAkaService(telephony),
+                          client,
+                          history,
+                          "https://carrier.example/ts43",
+                          null,
+                          ServiceEntitlementRequest(),
+                          null
+                      ) as ServiceEntitlementRequest?
+                  } catch (error: InvocationTargetException) {
+                      throw error.targetException
+                  }
+              }
+
+              private fun exceptionErrorCode(error: Throwable): Int {
+                  val value = error.javaClass.getDeclaredMethod("getErrorCode")
+                      .apply { isAccessible = true }
+                      .invoke(error)
+                  return value.javaClass.getDeclaredMethod("getValue").invoke(value) as Int
+              }
+
+              private fun exceptionHttpStatus(error: Throwable): Int =
+                  error.javaClass.getDeclaredMethod("getHttpStatus")
+                      .apply { isAccessible = true }
+                      .invoke(error) as Int
+          }
+          KOTLIN
+          git diff -- "$T" > /tmp/http-status-body-io/qualification-test.diff
+
+      - name: Prove current candidate behavior
+        run: |
+          set -euo pipefail
+          E=/tmp/http-status-body-io
+          ./gradlew :play-services-constellation-core:testDebugUnitTest             --tests 'org.microg.gms.constellation.core.verification.Ts43HttpStatusBodyIoExperimentTest.currentCandidateLosesKnown503WhenErrorBodyReadThrows'             --no-build-cache --rerun-tasks --no-configuration-cache             > "$E/current-behavior.txt" 2>&1
+
+      - name: Apply qualification-only minimal precedence proposal
+        run: |
+          set -euo pipefail
+          SRC=play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt")
+          s = p.read_text()
+          old = '''            okHttpClient.newCall(currentRequest).execute().use { response ->
+                          val body = response.body?.string() ?: return null
+                          httpHistory += "RESP ${response.code} ${currentRequest.url}"
+                          if (!response.isSuccessful) {
+                              Log.w(TAG, "EAP round $round failed with code ${response.code}")
+                              throw Ts43ApiException(
+                                  errorCode = errorCode(31),
+                                  httpStatus = response.code,
+                                  requestType = Ts43ChallengeResponseError.RequestType.TS43_REQUEST_TYPE_AUTH_API
+                              )
+                          }
+
+                          val token = extractAuthToken(body)'''
+          old = old.replace("                          ", "                ")
+          new = '''            okHttpClient.newCall(currentRequest).execute().use { response ->
+                          if (!response.isSuccessful) {
+                              httpHistory += "RESP ${response.code} ${currentRequest.url}"
+                              Log.w(TAG, "EAP round $round failed with code ${response.code}")
+                              throw Ts43ApiException(
+                                  errorCode = errorCode(31),
+                                  httpStatus = response.code,
+                                  requestType = Ts43ChallengeResponseError.RequestType.TS43_REQUEST_TYPE_AUTH_API
+                              )
+                          }
+                          val body = response.body?.string() ?: return null
+                          httpHistory += "RESP ${response.code} ${currentRequest.url}"
+
+                          val token = extractAuthToken(body)'''
+          new = new.replace("                          ", "                ")
+          assert s.count(old) == 1, "expected exact EAP response block once"
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff -- "$SRC" > /tmp/http-status-body-io/proposed-source.diff
+
+      - name: Qualify proposed precedence against focused regressions
+        run: |
+          set -euo pipefail
+          E=/tmp/http-status-body-io
+          ./gradlew :play-services-constellation-core:testDebugUnitTest             --tests 'org.microg.gms.constellation.core.verification.Ts43HttpStatusBodyIoExperimentTest.proposedContractPreservesKnown503WithoutReadingErrorBody'             --tests 'org.microg.gms.constellation.core.verification.Ts43TransportStateTest'             --tests 'org.microg.gms.constellation.core.verification.Ts43VerifierSeamTest'             --tests 'org.microg.gms.constellation.core.verification.Ts43ResponseLifecycleTest'             --no-build-cache --rerun-tasks --no-configuration-cache             > "$E/proposed-behavior.txt" 2>&1
+          git status --porcelain=v1 > "$E/qualification-status.txt"
+
+      - name: Preserve experiment evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/http-status-body-io
+          mkdir -p "$E"
+          git diff > "$E/final-working.diff" || true
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > "$E/SHA256SUMS"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: http-status-body-io-evidence
+          path: /tmp/http-status-body-io/
+          if-no-files-found: error

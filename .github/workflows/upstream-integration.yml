@@ -1,0 +1,97 @@
+name: Validation refreshed-upstream TS.43 integration smoke v2
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/upstream-integration.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM_MASTER: 5e45583986b1902590b5e385bcce76014e1ebd0c
+  FINAL_TRANSPORT: fc410845122022d379665bdf0c963147c785f57a
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: microg/GmsCore
+          ref: ${{ env.UPSTREAM_MASTER }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Fetch and merge final transport lineage
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-upstream-integration-v2
+          mkdir -p "$E"
+          git config user.name 'Validation integration simulator'
+          git config user.email 'noreply@example.invalid'
+          git remote add qualification https://github.com/aprashnasuraj2-dev/GmsCore.git
+          git fetch --no-tags qualification "$FINAL_TRANSPORT"
+          test "$(git rev-parse HEAD)" = "$UPSTREAM_MASTER"
+
+          set +e
+          git merge --no-commit --no-ff "$FINAL_TRANSPORT" > "$E/merge.txt" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$E/merge-exit.txt"
+          git diff --name-only --diff-filter=U | sort > "$E/conflicts-before-resolution.txt"
+          test "$(wc -l < "$E/conflicts-before-resolution.txt")" -eq 1
+          grep -qx 'play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt' "$E/conflicts-before-resolution.txt"
+
+          # Both sides independently added RegisterRequest.delete(true); retain current-master
+          # formatting to resolve the syntactic conflict without changing behavior.
+          git checkout --ours -- play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt
+          grep -A6 'private suspend fun unregister' play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt > "$E/unregister-resolution.txt"
+          grep -q '\.delete(true)' play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt
+          git add play-services-core/src/main/kotlin/org/microg/gms/gcm/PushRegisterService.kt
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git commit --no-edit > "$E/merge-commit.txt"
+          git rev-parse HEAD > "$E/integration-commit.txt"
+          git rev-parse HEAD^{tree} > "$E/integration-tree.txt"
+          set +e
+          git diff --check "$UPSTREAM_MASTER..HEAD" > "$E/diff-check.txt" 2>&1
+          printf '%s\n' "$?" > "$E/diff-check-exit.txt"
+          set -e
+          git status --porcelain=v1 > "$E/status-after-merge.txt"
+          test ! -s "$E/status-after-merge.txt"
+
+      - name: Qualify Constellation module on refreshed upstream
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-upstream-integration-v2
+          ./gradlew             :play-services-constellation-core:testDebugUnitTest             :play-services-constellation-core:lintDebug             :play-services-constellation-core:assembleDebug             :play-services-constellation-core:assembleRelease             --no-build-cache --rerun-tasks --no-configuration-cache             > "$E/build.txt" 2>&1
+          grep -E 'BUILD SUCCESSFUL|actionable tasks' "$E/build.txt" | tail -10 > "$E/build-summary.txt" || true
+          git status --porcelain=v1 > "$E/status-after-build.txt"
+          cat "$E/status-after-build.txt"
+          # Generated/ignored build outputs are allowed; tracked source must remain unchanged.
+          test -z "$(git status --porcelain=v1 --untracked-files=no)"
+
+      - name: Preserve integration evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E=/tmp/validation-upstream-integration-v2
+          mkdir -p "$E"
+          git diff "$UPSTREAM_MASTER..HEAD" --             play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt             play-services-constellation/core/src/test/kotlin/org/microg/gms/constellation/core/verification/Ts43TransportStateTest.kt             > "$E/final-ts43-diff.txt" || true
+          cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-integration-evidence
+          path: /tmp/validation-upstream-integration-v2/
+          if-no-files-found: error

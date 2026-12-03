@@ -1,0 +1,14 @@
+complete required attributes: baseline=true guarded=true
+reordered required attributes: baseline=true guarded=true
+one trailing octet: baseline=true guarded=false
+nonzero trailing octet: baseline=true guarded=false
+two trailing octets: baseline=false guarded=false
+missing MAC: baseline=false guarded=false
+duplicate RAND: baseline=false guarded=false
+invalid RAND length: baseline=false guarded=false
+zero attribute length: baseline=false guarded=false
+unknown skippable framing: baseline=true guarded=true
+unknown mandatory framing only: baseline=true guarded=true
+declared length mismatch: baseline=false guarded=false
+truncated header: baseline=false guarded=false
+13/13 diagnostic expectations matched; no live authentication performed

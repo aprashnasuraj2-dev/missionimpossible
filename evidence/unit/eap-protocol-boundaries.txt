@@ -1,0 +1,66 @@
+verified source blob=2a8790fcf4c704e73c199d4cfb188108eea318f0
+[baseline] exit=1
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=1 pass=false
+trailing_nonzero: expected=0 actual=1 pass=false
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+unknown_mandatory_127: expected=0 actual=1 pass=false
+unknown_skippable_128: expected=1 actual=1 pass=true
+unknown_skippable_255: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=3/14
+[exact_end_only] exit=1
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=0 pass=true
+trailing_nonzero: expected=0 actual=0 pass=true
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+unknown_mandatory_127: expected=0 actual=1 pass=false
+unknown_skippable_128: expected=1 actual=1 pass=true
+unknown_skippable_255: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=1/14
+[mandatory_only] exit=1
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=1 pass=false
+trailing_nonzero: expected=0 actual=1 pass=false
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+unknown_mandatory_127: expected=0 actual=0 pass=true
+unknown_skippable_128: expected=1 actual=1 pass=true
+unknown_skippable_255: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=2/14
+[combined] exit=0
+aligned: expected=1 actual=1 pass=true
+reordered: expected=1 actual=1 pass=true
+trailing_zero: expected=0 actual=0 pass=true
+trailing_nonzero: expected=0 actual=0 pass=true
+trailing_two: expected=0 actual=0 pass=true
+missing_mac: expected=0 actual=0 pass=true
+duplicate_rand: expected=0 actual=0 pass=true
+short_rand: expected=0 actual=0 pass=true
+zero_length: expected=0 actual=0 pass=true
+unknown_mandatory_127: expected=0 actual=0 pass=true
+unknown_skippable_128: expected=1 actual=1 pass=true
+unknown_skippable_255: expected=1 actual=1 pass=true
+length_mismatch: expected=0 actual=0 pass=true
+truncated_header: expected=0 actual=0 pass=true
+failures=0/14
+Verified two independent parser-boundary defects and combined temporary guard on host JVM only

@@ -1,0 +1,16 @@
+{
+  "baseline_exit": 1,
+  "patched_exit": 1,
+  "baseline_error_count": 7,
+  "patched_error_count": 7,
+  "identical_error_set": true,
+  "errors": [
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/GetPnvCapabilities.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/GetPnvCapabilities.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/proto/builder/SyncRequestBuilder.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/proto/builder/TelephonyInfoBuilder.kt: Error: Missing permissions required by TelephonyManager.getServiceState: android.permission.ACCESS_COARSE_LOCATION [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/proto/builder/TelephonyInfoBuilder.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/ImsiLookupVerifier.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]",
+    "play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt: Error: Missing permissions required by TelephonyManager.getSubscriberId: android.permission.READ_PRIVILEGED_PHONE_STATE [MissingPermission]"
+  ]
+}

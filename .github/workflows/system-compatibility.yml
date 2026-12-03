@@ -1,0 +1,133 @@
+name: System compatibility evidence
+on:
+  push:
+    branches: [session/ts43-transport-audit-013]
+    paths: [.github/workflows/system-compatibility.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GRADLE_MICROG_VERSION_WITHOUT_GIT: "1"
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: aprashnasuraj2-dev/GmsCore
+          ref: 070a2a441c3235df482b40cb92ecfcb2446670f6
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Establish source and build environment
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/system-evidence
+          test "$(git -C baseline rev-parse HEAD)" = d66138ba5714a5b1d87646c83cff6a11f6261d1e
+          test "$(git -C candidate rev-parse HEAD)" = 070a2a441c3235df482b40cb92ecfcb2446670f6
+          for checkout in baseline candidate; do
+            test -z "$(git -C "$checkout" status --porcelain)"
+            git -C "$checkout" rev-parse HEAD HEAD^{tree} > "/tmp/system-evidence/$checkout-source.txt"
+          done
+          java -version > /tmp/system-evidence/java.txt 2>&1
+          df -h > /tmp/system-evidence/disk.txt
+      - name: Resolve library runtime dependency reports
+        run: |
+          set -euo pipefail
+          for checkout in baseline candidate; do
+            (cd "$checkout" && ./gradlew :play-services-constellation-core:dependencies --configuration releaseRuntimeClasspath --no-daemon --no-configuration-cache --console=plain) > "/tmp/system-evidence/$checkout-library-dependencies.txt" 2>&1
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/system-evidence')
+          def graph(name):
+              lines=(p/(name+'-library-dependencies.txt')).read_text().splitlines()
+              start=next(i for i,x in enumerate(lines) if x.startswith('releaseRuntimeClasspath'))
+              end=next((i for i in range(start+1,len(lines)) if lines[i].startswith('BUILD ')),len(lines))
+              return [x.rstrip() for x in lines[start:end] if x.startswith(('+---','\\---','|    ','     '))]
+          a,b=graph('baseline'),graph('candidate')
+          assert a and b, 'dependency graph absent'
+          assert not any('FAILED' in x for x in a+b), 'unresolved dependencies in report'
+          import difflib
+          (p/'library-dependencies.diff').write_text('\n'.join(difflib.unified_diff(a,b,fromfile='baseline',tofile='candidate'))+'\n')
+          PY
+      - name: Assemble release library on both immutable sources
+        run: |
+          set -euo pipefail
+          for checkout in baseline candidate; do
+            (cd "$checkout" && ./gradlew :play-services-constellation-core:assembleRelease --no-daemon --no-configuration-cache --console=plain) > "/tmp/system-evidence/$checkout-library-build.txt" 2>&1
+          done
+      - name: Compare library JVM declarations and record assembly hashes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, subprocess, io, json, difflib
+          p=Path('/tmp/system-evidence')
+          def inspect(label):
+              root=Path(label)/'play-services-constellation/core/build/outputs/aar'
+              paths=sorted(root.glob('*release.aar'))
+              assert len(paths)==1, (label,paths)
+              aar=paths[0]
+              (p/(label+'-aar.sha256')).write_text(hashlib.sha256(aar.read_bytes()).hexdigest()+'  '+aar.name+'\n')
+              with zipfile.ZipFile(aar) as z:
+                  data=z.read('classes.jar')
+              jar=p/(label+'-classes.jar')
+              jar.write_bytes(data)
+              try:
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      names=sorted(x[:-6].replace('/','.') for x in z.namelist() if x.endswith('.class') and not x.startswith('META-INF/') and x!='module-info.class')
+                  assert names, 'empty classes.jar'
+                  declarations={}
+                  for offset in range(0,len(names),60):
+                      group=names[offset:offset+60]
+                      result=subprocess.run(['javap','-classpath',str(jar),'-protected','-s',*group],capture_output=True,text=True,check=True)
+                      blocks=result.stdout.split('Compiled from ')
+                      # javap output is retained as a descriptive inventory, not a formal ABI verdict.
+                      declarations[str(offset)] = result.stdout
+                  (p/(label+'-class-names.txt')).write_text('\n'.join(names)+'\n')
+                  (p/(label+'-jvm-declarations.txt')).write_text(''.join(declarations.values()))
+                  return set(names)
+              finally:
+                  jar.unlink(missing_ok=True)
+          a,b=inspect('baseline'),inspect('candidate')
+          (p/'class-inventory.json').write_text(json.dumps({'baseline':len(a),'candidate':len(b),'removed':sorted(a-b),'added':sorted(b-a)},indent=2)+'\n')
+          old=(p/'baseline-jvm-declarations.txt').read_text().splitlines()
+          new=(p/'candidate-jvm-declarations.txt').read_text().splitlines()
+          (p/'jvm-declarations.diff').write_text('\n'.join(difflib.unified_diff(old,new,fromfile='baseline',tofile='candidate'))+'\n')
+          PY
+      - name: Inspect application variant configuration
+        run: |
+          set -euo pipefail
+          cd candidate
+          ./gradlew :play-services-core:tasks --all --no-daemon --no-configuration-cache --console=plain > /tmp/system-evidence/application-tasks.txt 2>&1
+          ./gradlew :play-services-core:assembleVtmUserDebug --dry-run --no-daemon --no-configuration-cache --console=plain > /tmp/system-evidence/application-packaging-plan.txt 2>&1
+          ./gradlew :play-services-core:dependencies --configuration vtmUserDebugRuntimeClasspath --no-daemon --no-configuration-cache --console=plain > /tmp/system-evidence/application-dependencies.txt 2>&1
+      - name: Preserve qualification integrity
+        if: always()
+        run: |
+          mkdir -p /tmp/system-evidence
+          for checkout in baseline candidate; do
+            if test -d "$checkout/.git"; then
+              git -C "$checkout" status --porcelain > "/tmp/system-evidence/$checkout-final-status.txt"
+              test ! -s "/tmp/system-evidence/$checkout-final-status.txt" || exit 1
+            fi
+          done
+          cd /tmp/system-evidence
+          find . -type f ! -name evidence.sha256 -print0 | sort -z | xargs -0 -r sha256sum > evidence.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-system-compatibility-evidence
+          path: /tmp/system-evidence/
+          if-no-files-found: error

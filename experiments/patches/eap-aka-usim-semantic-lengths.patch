@@ -1,0 +1,29 @@
+diff --git a/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/ts43/EapAkaService.kt b/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/ts43/EapAkaService.kt
+--- a/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/ts43/EapAkaService.kt
++++ b/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/ts43/EapAkaService.kt
+@@ -106,7 +106,12 @@
+             SIM_RES_SUCCESS -> {
+                 val res = extractTlv(1, iccBytes) ?: return null
+                 val ck = extractTlv(1 + res.size + 1, iccBytes) ?: return null
+                 val ik = extractTlv(1 + res.size + 1 + ck.size + 1, iccBytes) ?: return null
++
++                if (res.size !in 4..16 || ck.size != 16 || ik.size != 16) {
++                    Log.e(TAG, "Invalid USIM AKA success response lengths")
++                    return null
++                }
+ 
+                 // RFC 4187 7: MK is keyed on the identity the peer announced (the EAP_ID sent to the server)
+                 val identityBytes = eapIdentity.toByteArray(StandardCharsets.UTF_8)
+@@ -133,7 +133,12 @@
+             }
+ 
+             SIM_RES_SYNC_FAIL -> {
+                 val auts = extractTlv(1, iccBytes) ?: return null
++
++                if (auts.size != 14) {
++                    Log.e(TAG, "Invalid USIM AKA synchronization response length")
++                    return null
++                }
+                 val responsePacket = buildEapAkaSyncFailure(eapId, auts)
+                 Base64.encodeToString(responsePacket, Base64.NO_WRAP)
+             }

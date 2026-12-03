@@ -1,0 +1,40 @@
+diff --git a/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt b/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+--- a/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
++++ b/play-services-constellation/core/src/main/kotlin/org/microg/gms/constellation/core/verification/Ts43Verifier.kt
+@@ -390,21 +390,32 @@ private fun newTs43HttpClient(): OkHttpClient {
+             private val cookieStore = mutableMapOf<String, MutableList<Cookie>>()
+ 
+             override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
++                val now = System.currentTimeMillis()
+                 val existing = cookieStore.getOrPut(url.host) { mutableListOf() }
++                existing.removeAll { it.expiresAt <= now }
+                 for (cookie in cookies) {
+                     existing.removeAll {
+                         it.name == cookie.name &&
+                                 it.domain == cookie.domain &&
+                                 it.path == cookie.path
+                     }
+-                    existing += cookie
++                    if (cookie.expiresAt > now) {
++                        existing += cookie
++                    }
++                }
++                if (existing.isEmpty()) {
++                    cookieStore.remove(url.host)
+                 }
+             }
+ 
+             override fun loadForRequest(url: HttpUrl): List<Cookie> {
+-                return cookieStore[url.host]
+-                    ?.filter { cookie -> cookie.matches(url) }
+-                    .orEmpty()
++                val existing = cookieStore[url.host] ?: return emptyList()
++                existing.removeAll { it.expiresAt <= System.currentTimeMillis() }
++                if (existing.isEmpty()) {
++                    cookieStore.remove(url.host)
++                    return emptyList()
++                }
++                return existing.filter { cookie -> cookie.matches(url) }
+             }
+         })
+         .build()
