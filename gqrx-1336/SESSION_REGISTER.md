@@ -173,3 +173,18 @@ Acceptance consequence: `TX-07 Epoch isolation` is `PASS_SOFTWARE`. The proof co
 Architecture research during this session found two portability constraints. GNU Radio 3.8 selector forecasting requires all selector inputs, while GNU Radio 3.10 forecasts only the active input; therefore a microphone/zero selector cannot be used as a portable dekey guarantee because a stalled microphone can starve the 3.8 graph. Separately, GNU Radio's PortAudio source honors `ok_to_block=false`, but the inspected ALSA source in both 3.8.1 and 3.10.9 still executes blocking `snd_pcm_readi`; the flag is not a universal audio-capture teardown guarantee. The selected architecture therefore keeps capture and finite TX graphs separable through the bounded epoch state, and does not make RF-tail completion depend on microphone teardown.
 
 Exact next technical gate after this recorded state: qualify deterministic audio-prefill readiness, then expose the already-owned TX sink as the exact connectable GNU Radio block so runtime graph construction cannot reopen or fall back to another radio.
+
+
+## Session 008 — runtime ownership integration begins
+
+Date 2026-12-03. Operator: AI-assisted implementation/research; no human authorship or physical SDR validation claimed.
+
+The production branch resumed from the Session-007 qualified head `e911b5d5602117f04a90e25817d7771ffce95c5e` through the pre-existing unqualified audio-prefill commit `b6f71aa0e0d7f65b8915cc245f04a01fff6bd995`. The live branch was not reset or re-investigated from the stale Session-002 state.
+
+Production commit `7058db4de9ee69abc56539f3987b967a2afd197a` exposes the gr-osmosdr sink already owned by `tx_sink_session` as a connectable GNU Radio `basic_block_sptr`. The fake sink test now supplies a real GNU Radio null-sink block and verifies that the graph block exists only while the session owns the TX device. This prevents the future runtime graph from reopening or rediscovering a transmitter after the fail-closed identity/configuration boundary has already selected one.
+
+A lifecycle audit exposed a pre-transition correctness gap: RX state snapshot/descriptor/settings validation must happen before ownership mutation. If snapshotting were hidden inside `stop_rx()`, a harmless getter/precondition failure could force sticky FAULT despite RX still being owned and running. Production commit `379eeac99f4d815b2f49b1ade767048f727a7da3` therefore adds side-effect-free `prepare_tx()` to `tx_transition_ops`. Returned failure or exception leaves the transition in RX with no PTT owner and does not call `stop_rx()`; dedicated fake-operation tests cover both paths.
+
+Current exact production head is `379eeac99f4d815b2f49b1ade767048f727a7da3`. Its push workflows are CI run `47052196596` and Build run `47052196590`; both were still queued at this checkpoint. Neither `b6f71aa`, `7058db4` nor `379eeac` receives new qualification credit from this checkpoint. The last fully qualified production candidate remains `e911b5d5602117f04a90e25817d7771ffce95c5e` until raw current-head logs prove otherwise.
+
+Next engineering gate after current-head qualification: implement a transactional receiver source release/reacquire adapter. Preflight must capture actual device state; release must detach every direct source edge including `src -> iq_sink` when decimation=1 and IQ recording is active; reacquisition must restore the exact source without dummy-source fallback and verify restored hardware state before reporting RX ownership.

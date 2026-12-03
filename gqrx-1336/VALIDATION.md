@@ -98,3 +98,17 @@ Run `47048986290` tested `b29fad2a0cd8884b63e007250977287c2d020c09`. All twelve 
 The workflow and branch were then cleaned so only the unified bounded audio epoch implementation remained. Exact candidate `e911b5d5602117f04a90e25817d7771ffce95c5e` was qualified by run `47049444520`, which completed successfully in all twelve Linux matrix cells plus sanitizer. Sanitizer job `144057348319` built the epoch target, discovered exactly six CTests, passed 6/6, and the standalone epoch test reported `tx audio epoch tests: PASS`. No AddressSanitizer or UndefinedBehaviorSanitizer finding appears in the inspected excerpt.
 
 Software properties qualified by this run: bounded ring capacity with oldest-sample overflow policy, silence on accepting-state underflow, immutable release transition, rejection/counting of microphone samples arriving after release, preservation of already-captured payload, exact zero-tail emission, finite WORK_DONE completion, fresh epoch state with no old audio replay, and fresh DSP graph equivalence for the next epoch. Hardware/driver queues and physical RF timing are outside this proof.
+
+
+## Session 008 current-head qualification checkpoint
+
+Current production head: `379eeac99f4d815b2f49b1ade767048f727a7da3`.
+
+New production increments since the last fully qualified head:
+- `b6f71aa0e0d7f65b8915cc245f04a01fff6bd995`: deterministic audio-prefill readiness;
+- `7058db4de9ee69abc56539f3987b967a2afd197a`: expose the session-owned TX sink as the connectable GNU Radio block;
+- `379eeac99f4d815b2f49b1ade767048f727a7da3`: side-effect-free PTT preflight with failure/exception regression tests.
+
+Current-head push workflows are CI `47052196596` and Build `47052196590`. At this checkpoint both were queued. Therefore no build, CTest, sanitizer, Windows, macOS or Linux result is credited for these increments yet. The six-CTest qualification at `e911b5d5602117f04a90e25817d7771ffce95c5e` remains the last complete candidate evidence.
+
+Required qualification before promotion: inspect exact-head job logs, require the expected six-test inventory, prove the foundation test actually executes the new sink-block and preflight paths, inspect the ASan+UBSan execution for real target/test invocation and findings, and separate platform build-only evidence from Linux behavioral CTest evidence.

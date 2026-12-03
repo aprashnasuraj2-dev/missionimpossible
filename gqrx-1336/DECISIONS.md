@@ -78,3 +78,8 @@ D049 Do not use GNU Radio's generic selector as the portable microphone-to-zero 
 D050 Do not interpret `gr::audio::source(..., ok_to_block=false)` as a universal bounded-shutdown guarantee. The inspected PortAudio source honors the flag by returning when insufficient samples are ready, but the inspected ALSA source in GNU Radio 3.8.1 and 3.10.9 still calls blocking `snd_pcm_readi`. Audio capture teardown and RF-tail completion must therefore be decoupled, and physical/backend teardown timing remains unverified.
 
 D051 A software epoch proof is not a hardware stale-buffer proof. Fresh `tx_audio_epoch_state` plus a fresh DSP graph per successful key transition is sufficient to exclude reuse of Gqrx-owned audio/filter history. Driver queues, device FIFOs, hardware-specific start/end padding and RF-off still require device-specific physical validation; no generic contest-sdr padding constant is promoted into Gqrx.
+
+
+D052 PTT preflight is side-effect-free and precedes ownership mutation. TX settings/device identity validation and the RX hardware-state snapshot may fail or throw while RX is still healthy; those failures must leave the controller in RX with no PTT owner and must not call stop/release operations. Sticky FAULT is reserved for failures after a transition may have changed graph or hardware ownership.
+
+D053 The runtime TX graph must connect to the exact sink object already acquired and validated by `tx_sink_session`; it must not call a second sink factory or rediscover hardware. Expose the session-owned gr-osmosdr sink as a GNU Radio block only for graph wiring, while lifetime remains owned by the session.
