@@ -421,6 +421,62 @@ jobs:
           test "$SAVE_EXIT" -eq 0
           cp -a extended-events extended-evidence/
           grep -Fx 'crashed=false' "$SAVE_AS"
+
+          # Exact #1467 trigger path: load a configuration with no configversion,
+          # select a valid mode live, then Save As to a different file. Do not
+          # assert the expected defect; record whether current pinned master
+          # preserves or corrupts the live state.
+          mkdir -p legacy-events
+          LEGACY_SAVE_AS="$RUNNER_TEMP/gqrx-fixture/legacy-save-as.conf"
+          "$PWD/mainwindow_save_driver"             "$RUNNER_TEMP/gqrx-fixture/legacy-missing-version.conf"             "$LEGACY_SAVE_AS" "$PWD/legacy-events"             >extended-evidence/legacy-save-driver.log 2>&1 &
+          SAVE_PID=$!
+
+          wait_marker "$PWD/legacy-events/stage-1-ready"
+          for i in $(seq 1 100); do
+            if python3 mission/gqrx-1336/evidence/session-002/harness/remote_state.py                  --configure --out extended-evidence/legacy-before-save.json                  >extended-evidence/legacy-before-save.log 2>&1; then
+              break
+            fi
+            sleep .1
+          done
+          test -s extended-evidence/legacy-before-save.json
+
+          touch "$PWD/legacy-events/stage-1-go"
+          wait_marker "$PWD/legacy-events/stage-2-save-done"
+          grep -Fx 'save_ok=1' "$PWD/legacy-events/stage-2-save-done"
+          python3 mission/gqrx-1336/evidence/session-002/harness/remote_state.py             --out extended-evidence/legacy-after-save.json             >extended-evidence/legacy-after-save.log 2>&1
+          test -f "$LEGACY_SAVE_AS"
+          cp "$LEGACY_SAVE_AS" extended-evidence/legacy-save-as.conf
+
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path("extended-evidence")
+          before=json.loads((root/"legacy-before-save.json").read_text())
+          after=json.loads((root/"legacy-after-save.json").read_text())
+          def norm(rows):
+              return {r["cmd"]:r["reply"] for r in rows if r["cmd"] in {"u DSP","f","m","l AF"}}
+          b=norm(before); a=norm(after)
+          verdict={
+              "trigger":"missing configversion -> live USB/2700 -> Save As",
+              "before":b,
+              "after":a,
+              "preserved":b==a,
+              "demod_corrupted":a.get("m") != b.get("m"),
+          }
+          (root/"issue-1467-verdict.json").write_text(json.dumps(verdict,indent=2))
+          print(json.dumps(verdict,indent=2))
+          PY
+
+          touch "$PWD/legacy-events/stage-2-go"
+          set +e
+          wait "$SAVE_PID"
+          LEGACY_SAVE_EXIT=$?
+          set -e
+          SAVE_PID=""
+          printf 'legacy_save_driver_exit=%s\n' "$LEGACY_SAVE_EXIT" | tee extended-evidence/legacy-save-driver-exit.txt
+          test "$LEGACY_SAVE_EXIT" -eq 0
+          cp -a legacy-events extended-evidence/
+          grep -Fx 'crashed=false' "$LEGACY_SAVE_AS"
+
           echo "extended baseline sequence: COMPLETE"
 
       - name: Package raw runtime evidence
