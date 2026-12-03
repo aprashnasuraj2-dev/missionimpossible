@@ -9,7 +9,7 @@ def write_iq(path, tone_hz, rate, seconds):
             out.write(struct.pack("<ff", amp, 0.0))
 
 def write_cfg(path, iq, rate, center, rec):
-    dev=f"file='{iq.as_posix()}',rate={rate},freq={center},repeat=true,throttle=true"
+    dev=f"file={iq.as_posix()},rate={rate},freq={center},repeat=true,throttle=true"
     path.write_text(f"""[General]
 configversion=4
 crashed=false

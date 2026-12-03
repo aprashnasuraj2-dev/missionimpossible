@@ -1,0 +1,226 @@
+name: Gqrx pinned baseline runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gqrx-baseline-runtime.yml"
+      - "gqrx-1336/evidence/session-002/fixtures/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BASE_SHA: 5f5c9afc6f4d27eabdc45dcf2d9c050781de5555
+    steps:
+      - name: Checkout mission register
+        uses: actions/checkout@v7
+        with:
+          path: mission
+
+      - name: Checkout exact upstream baseline
+        uses: actions/checkout@v7
+        with:
+          repository: gqrx-sdr/gqrx
+          ref: ${{ env.BASE_SHA }}
+          path: gqrx
+          fetch-depth: 0
+
+      - name: Install runtime and build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            cmake make pkg-config g++ \
+            libboost-dev libpulse-dev pulseaudio pulseaudio-utils \
+            libsndfile1-dev liblog4cpp5-dev liborc-0.4-dev \
+            gnuradio-dev gr-osmosdr \
+            qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev \
+            xvfb xdotool python3 file
+
+      - name: Record exact provenance
+        run: |
+          set -euo pipefail
+          {
+            date -u
+            cat /etc/os-release
+            printf 'HEAD='; git -C gqrx rev-parse HEAD
+            printf 'TREE='; git -C gqrx rev-parse 'HEAD^{tree}'
+            cmake --version
+            c++ --version
+            pkg-config --modversion gnuradio-runtime || true
+            pkg-config --modversion gnuradio-osmosdr || true
+            qmake6 --version || true
+          } | tee provenance.txt
+          test "$(git -C gqrx rev-parse HEAD)" = "$BASE_SHA"
+          test -z "$(git -C gqrx status --porcelain)"
+
+      - name: Build exact baseline
+        run: |
+          set -euo pipefail
+          cmake -S gqrx -B build \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio 2>&1 | tee configure.log
+          cmake --build build --parallel 4 2>&1 | tee build.log
+          test -x build/src/gqrx
+
+      - name: Generate deterministic IQ fixture
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gqrx-fixture"
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/generate_fixture.py \
+            --out "$RUNNER_TEMP/gqrx-fixture" --seconds 2.0 | tee fixture-generation.log
+          sha256sum "$RUNNER_TEMP/gqrx-fixture"/am_*.cf32 | tee fixture-sha256.txt
+          test "$(stat -c %s "$RUNNER_TEMP/gqrx-fixture/am_1khz.cf32")" = "3840000"
+          test "$(stat -c %s "$RUNNER_TEMP/gqrx-fixture/am_2khz.cf32")" = "3840000"
+          grep -F "285bdb2e258429487ea5c2e85afbfc30ad73ef050bbeed522b7c3a6f4960cc0a" fixture-sha256.txt
+          grep -F "cc1b1c90187cecced6ddb74eab07f7330a3e5d1f7538ca27402345107a303ad4" fixture-sha256.txt
+
+      - name: Exercise real baseline RX, remote control and WAV recording
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DISPLAY=:99
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+
+          cleanup() {
+            set +e
+            if [ -n "${GQRX_PID:-}" ] && kill -0 "$GQRX_PID" 2>/dev/null; then
+              kill "$GQRX_PID" 2>/dev/null || true
+              wait "$GQRX_PID" 2>/dev/null || true
+            fi
+            if [ -n "${XVFB_PID:-}" ]; then
+              kill "$XVFB_PID" 2>/dev/null || true
+            fi
+            pulseaudio --kill 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          Xvfb :99 -screen 0 1280x800x24 >xvfb.log 2>&1 &
+          XVFB_PID=$!
+
+          pulseaudio --start --exit-idle-time=-1
+          for i in $(seq 1 50); do
+            if pactl info >pulse-info.txt 2>&1; then break; fi
+            sleep 0.1
+          done
+          pactl info | tee pulse-info.txt
+          pactl load-module module-null-sink sink_name=gqrx_ci sink_properties=device.description=GqrxCI | tee pulse-module.txt
+          pactl set-default-sink gqrx_ci
+          pactl get-default-sink | tee pulse-default-sink.txt
+          test "$(pactl get-default-sink)" = "gqrx_ci"
+
+          build/src/gqrx -c "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf" >gqrx-runtime.log 2>&1 &
+          GQRX_PID=$!
+
+          python3 - <<'PY'
+          import socket, time
+          deadline=time.monotonic()+20
+          while time.monotonic()<deadline:
+              try:
+                  with socket.create_connection(("127.0.0.1",7356),timeout=.5):
+                      print("remote control ready")
+                      raise SystemExit(0)
+              except OSError:
+                  time.sleep(.2)
+          raise SystemExit("remote control did not become ready")
+          PY
+
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/remote_probe.py \
+            --out remote-trace.json | tee remote-probe.log
+
+          python3 - <<'PY'
+          import json
+          t=json.load(open("remote-trace.json",encoding="utf-8"))
+          by={}
+          for row in t:
+              by.setdefault(row["cmd"],[]).append(row["reply"])
+          def one(cmd, occurrence=0):
+              return by[cmd][occurrence]
+          assert one("U DSP 1")==["RPRT 0"], one("U DSP 1")
+          assert one("F 100010000")==["RPRT 0"], one("F 100010000")
+          assert one("f")==["100000000"] or one("f")==["100010000"], one("f")
+          assert one("M AM 10000")==["RPRT 0"], one("M AM 10000")
+          assert one("L AF -12.5")==["RPRT 0"], one("L AF -12.5")
+          assert one("U RECORD 1")==["RPRT 0"], one("U RECORD 1")
+          assert one("u RECORD")==["1"], one("u RECORD")
+          assert one("U RECORD 0")==["RPRT 0"], one("U RECORD 0")
+          assert one("u RECORD",1)==["0"], one("u RECORD",1)
+          assert one("U DSP 0")==["RPRT 0"], one("U DSP 0")
+          assert one("u DSP",1)==["0"], one("u DSP",1)
+          print("remote state assertions: PASS")
+          PY
+
+          test -d "$RUNNER_TEMP/gqrx-fixture/recordings"
+          mapfile -t wavs < <(find "$RUNNER_TEMP/gqrx-fixture/recordings" -type f -name '*.wav' -size +44c -print)
+          test "${#wavs[@]}" -ge 1
+          printf '%s\n' "${wavs[@]}" | tee wav-files.txt
+          sha256sum "${wavs[@]}" | tee wav-sha256.txt
+          file "${wavs[@]}" | tee wav-file-info.txt
+
+          python3 - "${wavs[0]}" <<'PY'
+          import struct, sys, wave
+          path=sys.argv[1]
+          with wave.open(path,"rb") as w:
+              meta=(w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getnframes())
+              frames=w.readframes(w.getnframes())
+          print("wav meta channels=%d width=%d rate=%d frames=%d"%meta)
+          assert meta[3] > 0
+          assert frames
+          if meta[1]==2:
+              vals=struct.unpack("<%dh"%(len(frames)//2),frames)
+              assert max(abs(v) for v in vals) > 0
+          print("wav content assertions: PASS")
+          PY
+
+          kill -0 "$GQRX_PID"
+          WINDOW_ID=""
+          for i in $(seq 1 50); do
+            WINDOW_ID="$(xdotool search --onlyvisible --name 'Gqrx' 2>/dev/null | head -n1 || true)"
+            [ -n "$WINDOW_ID" ] && break
+            sleep .1
+          done
+          test -n "$WINDOW_ID"
+          xdotool windowactivate --sync "$WINDOW_ID"
+          xdotool key --window "$WINDOW_ID" --clearmodifiers alt+F4
+
+          set +e
+          for i in $(seq 1 100); do
+            if ! kill -0 "$GQRX_PID" 2>/dev/null; then break; fi
+            sleep .1
+          done
+          wait "$GQRX_PID"
+          GQRX_EXIT=$?
+          set -e
+          printf 'gqrx_exit=%s\n' "$GQRX_EXIT" | tee process-exit.txt
+          test "$GQRX_EXIT" -eq 0
+          GQRX_PID=""
+
+      - name: Package raw runtime evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-evidence
+          cp -f provenance.txt configure.log build.log \
+            fixture-generation.log fixture-sha256.txt \
+            pulse-info.txt pulse-module.txt pulse-default-sink.txt \
+            xvfb.log gqrx-runtime.log remote-probe.log remote-trace.json \
+            wav-files.txt wav-sha256.txt wav-file-info.txt process-exit.txt \
+            runtime-evidence/ 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/gqrx-fixture"/baseline-*.conf runtime-evidence/ 2>/dev/null || true
+          sha256sum runtime-evidence/* >runtime-evidence/SHA256SUMS 2>/dev/null || true
+
+      - name: Upload raw runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gqrx-pinned-baseline-runtime-${{ github.run_id }}
+          path: runtime-evidence
+          if-no-files-found: error
