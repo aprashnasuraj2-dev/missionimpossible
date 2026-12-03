@@ -140,17 +140,15 @@ jobs:
           python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
             --port 7366 --seconds 0.8 --out pre-udp.json >pre-udp.log 2>&1 &
           PRE_PID=$!
-          sleep .05
-          touch "$EVENTS/pre-go"
           wait "$PRE_PID"
+          touch "$EVENTS/pre-go"
 
           wait_file "$EVENTS/post-ready"
           python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
             --port 7366 --seconds 0.8 --out post-udp.json >post-udp.log 2>&1 &
           POST_PID=$!
-          sleep .05
-          touch "$EVENTS/post-go"
           wait "$POST_PID"
+          touch "$EVENTS/post-go"
 
           wait "$DRIVER_PID"
           grep -F "receiver WAV+UDP handoff runtime: PASS" receiver-stream-handoff.log
