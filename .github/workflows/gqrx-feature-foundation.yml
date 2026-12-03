@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: 0cbb5bf8d13b2d4cdda35529cf9647ccaab61181
+  CANDIDATE_SHA: 7fedd50bbf47c37443bae69f5cc09f4ed36d4d80
 
 jobs:
   linux-matrix:
@@ -104,9 +104,10 @@ jobs:
           (
             cd build
             ctest -N 2>&1 | tee ../ctest-inventory.txt
-            grep -Eq 'Total Tests: 4$' ../ctest-inventory.txt
+            grep -Eq 'Total Tests: 5$' ../ctest-inventory.txt
             ctest --output-on-failure 2>&1 | tee ../ctest.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics.log
+            ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics.log
           )
 
       - name: Validate package metadata
@@ -129,6 +130,7 @@ jobs:
             ctest-inventory.txt
             ctest.log
             tx-modulator-metrics.log
+            tx-rate-metrics.log
           if-no-files-found: error
           retention-days: 90
 
@@ -182,7 +184,8 @@ jobs:
             gqrx_tx_foundation_test \
             gqrx_tx_dsp_reference_test \
             gqrx_tx_settings_test \
-            gqrx_tx_modulator_test 2>&1 | tee build-san.log
+            gqrx_tx_modulator_test \
+            gqrx_tx_baseband_test 2>&1 | tee build-san.log
 
       - name: Run foundation tests under sanitizers
         shell: bash
@@ -194,9 +197,10 @@ jobs:
           (
             cd build-san
             ctest -N 2>&1 | tee ../ctest-san-inventory.log
-            grep -Eq 'Total Tests: 4$' ../ctest-san-inventory.log
+            grep -Eq 'Total Tests: 5$' ../ctest-san-inventory.log
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics-san.log
+            ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics-san.log
           )
 
       - name: Upload sanitizer evidence
@@ -209,5 +213,6 @@ jobs:
             ctest-san-inventory.log
             ctest-san.log
             tx-modulator-metrics-san.log
+            tx-rate-metrics-san.log
           if-no-files-found: error
           retention-days: 90
