@@ -82,3 +82,20 @@ The transport-isolation architecture remains technically useful for reducing unn
 
 ## GNU Radio compatibility floor
 The implementation target is the common GNU Radio 3.8.1 / 3.10.9 API surface proven by the upstream baseline matrix. Block factory return types must not hard-code the 3.10 `std::shared_ptr` representation. Rational resampling must follow Gqrx's existing pre-3.9 / 3.9+ guard pattern. See `evidence/session-006/GNURADIO_COMPATIBILITY.md`.
+
+
+## Baseline closure and architecture simplification
+
+Run `47038060823` closes the software RX baseline on the exact pin. File-backed source replacement A→B→A completed with distinct expected FFT signatures, while recording, UDP and remote state paths also ran successfully. This is a counterexample to treating ordinary source replacement itself as proven broken.
+
+Accordingly, Boundary 1 (the bounded RX transport bridge) is no longer a prerequisite for #1336. It remains a possible future design for independently reproduced disconnect/SoapyRemote problems, but retaining it in the TX PR without a consumer would increase state, buffering and review surface without evidence-backed benefit. The current production foundation `bounded_sample_queue.h` should therefore be removed before the final TX implementation unless a concrete integration requirement emerges.
+
+For #1336, the narrower architecture is:
+1. preserve the existing RX flowgraph while RX owns the selected hardware;
+2. on qualified PTT, serialize the transition, stop/wait RX and release the RX source/device object;
+3. acquire an osmosdr TX sink using a fail-closed construction descriptor tied to the same stable hardware identity;
+4. run the TX graph and report TX only after sink start succeeds;
+5. on unkey, stop and release TX, then reacquire/reconfigure/restart RX;
+6. any exception or uncertain teardown/reacquisition enters FAULT and denies re-key.
+
+This direction matches contest-sdr's separate RX/TX ownership pattern at the architectural level only. Device-specific settling/padding remains a physical-qualification variable. No universal 50 ms sleep or historical zero-padding length is promoted into Gqrx from that project.
