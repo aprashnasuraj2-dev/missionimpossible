@@ -78,3 +78,7 @@ All modes use deterministic vector/file sources in tests, reject invalid rate/ga
 
 ## Session 002 scope correction
 The transport-isolation architecture remains technically useful for reducing unnecessary source teardown and for future #1110/#1070 qualification, but it is no longer evidence by itself for claiming #1445. The reported #1445 abort has third-party evidence of being contained by newer SoapyRemote; therefore #1445 is deferred unless a fresh current-stack Gqrx reproducer demonstrates a remaining failure owned by Gqrx and a before/after regression proves this architecture fixes it.
+
+
+## GNU Radio compatibility floor
+The implementation target is the common GNU Radio 3.8.1 / 3.10.9 API surface proven by the upstream baseline matrix. Block factory return types must not hard-code the 3.10 `std::shared_ptr` representation. Rational resampling must follow Gqrx's existing pre-3.9 / 3.9+ guard pattern. See `evidence/session-006/GNURADIO_COMPATIBILITY.md`.
