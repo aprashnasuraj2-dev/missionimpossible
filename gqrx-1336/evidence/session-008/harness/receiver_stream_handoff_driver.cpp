@@ -85,6 +85,12 @@ int main(int argc, char **argv)
         rx.set_af_gain(-12.5f);
         rx.start();
 
+        // Match the independently successful direct-WAV A/B control: allow
+        // the running flowgraph to settle before dynamically attaching the
+        // wavfile sink. Immediate post-start attachment produced a header-only
+        // WAV in both earlier combined stream harnesses despite live UDP.
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
         // Phase 1: active WAV recording is an explicit TX-preflight denial.
         // Keep the pre-rejection interval deliberately short, then prove both
         // the RX stream and WAV recorder continue after the rejected snapshot.
