@@ -248,10 +248,11 @@ jobs:
             sleep .1
           done
           test -n "$WINDOW_ID"
-          # Xvfb has no window manager, so windowactivate is not a valid shutdown
-          # oracle. Send Gqrx's own Ctrl+Q shortcut directly to its top-level
-          # window and require the application to run its normal close path.
-          xdotool key --window "$WINDOW_ID" --clearmodifiers ctrl+q
+          # Xvfb has no window manager. windowfocus uses XSetInputFocus directly,
+          # unlike EWMH windowactivate. Give the real Gqrx window focus, then
+          # deliver its native Ctrl+Q shortcut and require the normal close path.
+          xdotool windowfocus --sync "$WINDOW_ID"
+          xdotool key --clearmodifiers ctrl+q
 
           for i in $(seq 1 100); do
             if ! kill -0 "$GQRX_PID" 2>/dev/null; then break; fi
