@@ -50,3 +50,17 @@ Observed software-only results:
 This run closes P1-04 only as `PASS_SOFTWARE`. It does not qualify physical SDR behavior, TX, device T/R latency, RF-off, stale hardware buffers or hardware identity. The upstream pinned tree still has no meaningful project CTest/QTest behavioral suite; zero upstream tests remains an explicit coverage gap, not a pass.
 
 Issue-admission consequence: #1467 is reproduced, but its missing-version configuration migration/reload root is independent of #1336 TX ownership and a focused PR #1471 already exists. It remains excluded from the combined TX PR. #1445 remains unqualified on a current real SoapyRemote/RSPdx path; #1442 remains intended remote-frequency semantics.
+
+
+## Session 006 GNU Radio modulation qualification — run 47043413211
+
+Exact production candidate: `0cbb5bf8d13b2d4cdda35529cf9647ccaab61181`. The production modulation implementation itself was introduced at `2641772dbce2a117e74e7ae2d72d19fb9bdf8927`; `74105b7480461d6b4e549e73e697d1f98f9ead74` corrected portable GNU Radio vector-block test headers; `0cbb5bf8d13b2d4cdda35529cf9647ccaab61181` strengthened measurement/reporting only.
+
+Hosted qualification passed Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAudio/Gr-audio and a dedicated Ubuntu 24.04 ASan+UBSan job. Every cell required exactly four CTests and executed all four. Representative exact metrics:
+- AM: depth 0.500; peak magnitude 1.000; upper/lower sideband imbalance 0 dB; measured 2nd+3rd harmonic ratio -153.339 dBc.
+- USB: unwanted-sideband suppression 48.1567 / 66.3055 / 65.877 dB at 300 / 1000 / 3000 Hz; corresponding carrier suppression 59.183 / 70.406 / 309.397 dB.
+- LSB: same measured suppression values within printed precision.
+- NFM: 0.5-level 1 kHz tone produced 2500 Hz peak deviation; 99%-power occupied bandwidth measured 8000 Hz; complex magnitude remained within the predeclared 0.1% ripple guard.
+- Sanitizer: all four tests passed; no AddressSanitizer or UndefinedBehaviorSanitizer finding appears in the inspected log.
+
+These are software-baseband measurements at the 48 kHz modulation domain. They are not RF measurements, do not qualify any SDR sink, and do not prove device T/R latency, stale driver buffers, harmonic filtering or actual RF-off.

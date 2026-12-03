@@ -1,0 +1,13 @@
+2026-12-03T05:35:03.0740724Z HEAD is now at 0cbb5bf test(tx): close modulation metric gaps
+2026-12-03T05:35:08.5310362Z   Test #4: gqrx_tx_modulator_test
+2026-12-03T05:35:08.5310558Z Total Tests: 4
+2026-12-03T05:35:11.0095274Z 4/4 Test #4: gqrx_tx_modulator_test ...........   Passed    2.35 sec
+2026-12-03T05:35:11.0097409Z 100% tests passed, 0 tests failed out of 4
+2026-12-03T05:35:13.3326344Z AM depth=0.5 peak=1 sideband_imbalance_db=0 harmonic_2_3_dbc=-153.339
+2026-12-03T05:35:13.3326817Z NFM peak_deviation_hz=2500 occupied_bandwidth_99_hz=8000
+2026-12-03T05:35:13.3327215Z USB tone_hz=300 sideband_suppression_db=48.1567 carrier_suppression_db=59.183
+2026-12-03T05:35:13.3327727Z USB tone_hz=1000 sideband_suppression_db=66.3055 carrier_suppression_db=70.406
+2026-12-03T05:35:13.3328186Z USB tone_hz=3000 sideband_suppression_db=65.877 carrier_suppression_db=309.397
+2026-12-03T05:35:13.3328618Z LSB tone_hz=300 sideband_suppression_db=48.1567 carrier_suppression_db=59.183
+2026-12-03T05:35:13.3329079Z LSB tone_hz=1000 sideband_suppression_db=66.3055 carrier_suppression_db=70.406
+2026-12-03T05:35:13.3329516Z LSB tone_hz=3000 sideband_suppression_db=65.877 carrier_suppression_db=309.397

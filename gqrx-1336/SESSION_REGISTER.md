@@ -115,3 +115,19 @@ Durable job/artifact IDs and SHA-256 digests are recorded in `evidence/session-0
 Production head `b84072a4f690bcc689079671dccc8da0175918b9` changes device qualification so a configured RX string must contain exactly one known gr-osmosdr source-backend marker before UHD/HackRF/Pluto authorization is considered. Adversarial mixed descriptors such as `rtl+hackrf`, `file+uhd`, `airspy+soapy`, and `netsdr+uhd` are denied.
 
 Strict run `47041009241` completed successfully in all 12 Linux matrix cells plus ASan+UBSan. Durable job/artifact identifiers and digests are recorded in `evidence/session-002/qualification/run-47041009241/MANIFEST.md`. Physical device identity remains unverified.
+
+
+## Session 006 — deterministic GNU Radio modulation engine
+Date 2026-12-03. Operator: AI-assisted implementation and qualification; no human authorship or physical SDR validation claimed.
+
+Production branch `feature/gqrx-1336-tx-lifecycle` entered this work at `274a8fa322b155be3e304135167080edf2c7bd6c`. Commit `2641772dbce2a117e74e7ae2d72d19fb9bdf8927` added a float-to-complex GNU Radio sync-block modulator for AM, USB, LSB and NFM plus a real GNU Radio vector-source/vector-sink CTest. The first qualification run `47042263209` failed before executing the new test because the test used non-portable typed header names `vector_sink_c.h` / `vector_source_f.h`. That is recorded as a genuine candidate portability defect, not hidden as infrastructure noise.
+
+Commit `74105b7480461d6b4e549e73e697d1f98f9ead74` corrected only those include names to the portable GNU Radio headers. Run `47042660322` then completed successfully across Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAudio/Gr-audio plus the Ubuntu 24.04 ASan+UBSan job, with exactly four CTests discovered and executed.
+
+Commit `0cbb5bf8d13b2d4cdda35529cf9647ccaab61181` strengthened the test oracle without changing modulation code: AM sideband balance and distortion are measured, NFM 99%-power occupied bandwidth is computed and bounded by the predeclared 20 kHz guard, and SSB metrics are emitted to retained evidence. Final run `47043413211` completed successfully in all 12 Linux matrix cells plus ASan+UBSan. Representative raw logs show Qt5/CMake 3.16.3 and Qt6/CMake 3.28.3 full-building Gqrx and executing 4/4 tests.
+
+Observed sanitizer metrics at the exact final SHA: AM depth 0.5, peak 1, sideband imbalance 0 dB, second/third-harmonic metric -153.339 dBc; NFM peak deviation 2500 Hz and 99%-power occupied bandwidth 8000 Hz; USB/LSB worst observed opposite-sideband suppression 48.1567 dB at 300 Hz and worst carrier suppression 59.183 dB. No ASan/UBSan finding appeared in the inspected sanitizer output.
+
+Acceptance consequence: TX-01 through TX-04 are PASS_SOFTWARE. This does not qualify rate conversion (TX-05), complete TX gain/device path, sink ownership, PTT, GUI/RPC, physical RF, device-specific settling/padding or RF-off. BUILD-01 and SAN-01 remain PARTIAL for the complete candidate. Exact durable run/artifact identifiers and representative raw excerpts are under `evidence/session-006/modulator/run-47043413211/`.
+
+Exact next work: implement and qualify post-modulation complex rate conversion from the fixed 48 kHz modulation domain to validated device sample rates, with deterministic spectral/reference checks and invalid-rate rejection, before constructing any hardware sink.

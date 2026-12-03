@@ -15,10 +15,10 @@ ARC-02	Gate	Driver feasibility	Installed headers, libraries, sink factories, sup
 ARC-03	Gate	Shared vs separate graph	Design tradeoff and human approval	PARTIAL
 ARC-04	Gate	Bounded queues	Document maximum bytes/time per queue and backpressure policy	PARTIAL
 ARC-05	Gate	Identity invariants	One selected device, no default fallback, explicit fault state	PARTIAL
-TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping metrics	NOT_RUN
-TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
-TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
-TX-04	Required	NFM	Deviation and occupied bandwidth measurements	NOT_RUN
+TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping metrics	PASS_SOFTWARE
+TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
+TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
+TX-04	Required	NFM	Deviation and occupied bandwidth measurements	PASS_SOFTWARE
 TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	NOT_RUN
 TX-06	Required	Gain validation	Finite/range checks and clipping behavior	NOT_RUN
 TX-07	Required	Epoch isolation	Distinct audio fixtures, no stale sample replay in software	NOT_RUN

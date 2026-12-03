@@ -1,0 +1,9 @@
+2026-12-03T05:35:48.1343390Z HEAD is now at 0cbb5bf test(tx): close modulation metric gaps
+2026-12-03T05:35:48.2723280Z candidate=0cbb5bf8d13b2d4cdda35529cf9647ccaab61181
+2026-12-03T05:35:48.2811373Z cmake version 3.28.3
+2026-12-03T05:35:48.2892582Z Using Qt version 6.4.2 in /usr/lib/x86_64-linux-gnu
+2026-12-03T05:37:27.2079299Z Total Tests: 4
+2026-12-03T05:37:27.8568590Z 4/4 Test #4: gqrx_tx_modulator_test ...........   Passed    0.58 sec
+2026-12-03T05:37:27.8571534Z 100% tests passed, 0 tests failed out of 4
+2026-12-03T05:37:28.4006278Z AM depth=0.5 peak=1 sideband_imbalance_db=0 harmonic_2_3_dbc=-153.339
+2026-12-03T05:37:28.4006984Z NFM peak_deviation_hz=2500 occupied_bandwidth_99_hz=8000
