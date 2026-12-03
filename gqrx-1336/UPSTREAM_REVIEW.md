@@ -56,3 +56,14 @@ Four recent merged changes were inspected for scope/review behavior:
 No formal GitHub review objects were present on these four sampled merged PRs. The useful signal is therefore merge behavior and maintainer timeline comments, not an assumed review-template requirement.
 
 Inference for this mission: upstream favors narrow, evidence-backed diffs and is willing to hold changes until CI/infrastructure ambiguity is resolved. A large TX PR therefore needs unusually strong internal decomposition, explicit evidence for each subsystem, and no unrelated issue bundling merely to increase scope.
+
+
+## Acceptance-criterion closure from maintainer wording
+
+Re-reading argilo's #1336 comment exposed two concerns that were previously only implicit:
+- device-specific start/end silence/settling needed to compensate dropped boundary samples and stale replay;
+- external amplification and harmonic filtering may be required before practical over-the-air use.
+
+They are now explicit as `LIFE-09` and `HW-05`. Both start `NOT_RUN`; contest-sdr is architecture evidence only and does not substitute for measurements on this Gqrx implementation.
+
+AsciiWolf's later issue comments also strengthen the non-technical gate: payout must be via BountyHub/Stripe, and new submissions are expected to be driven/reviewed by an actual human developer, ideally with SDR hardware. Existing `P0-05` and `HAND-02` remain the controlling gates; AI-executed evidence cannot self-promote them.

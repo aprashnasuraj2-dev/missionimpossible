@@ -49,6 +49,7 @@ LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy
 LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	NOT_RUN
 LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	PARTIAL
 LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	PARTIAL
+LIFE-09	Required	Device-specific settling/padding	Per-device measured start/end conditioning; no universal unvalidated silence/delay constant; stale tail never reappears	NOT_RUN
 REG-01	Required	RX state restoration	Frequency, mode, filter, gain, audio, run state vs baseline	NOT_RUN
 REG-02	Required	Recording/streaming	WAV, I/Q and UDP behavior; document during TX policy	NOT_RUN
 REG-03	Required	RX-only paths	No additional hardware acquisition, regressions or UI controls	NOT_RUN
@@ -66,6 +67,7 @@ HW-01	Gate	USRP physical	Conducted RF capture and device-specific measured T/R b
 HW-02	Gate	HackRF physical	Conducted RF capture and exclusive ownership/turnaround	NOT_RUN
 HW-03	Gate	Pluto physical	Conducted RF capture and buffer/teardown checks	NOT_RUN
 HW-04	Gate	Correct physical device and RF-off	Qualified human measurements, no over-air emissions	NOT_RUN
+HW-05	Gate	RF-chain limitations	Human-reviewed documentation and conducted validation state external amplification/filtering/harmonic limits honestly; no clean-RF claim from software alone	NOT_RUN
 HAND-01	Gate	Reproducible handoff	Final SHA, patch series, evidence manifest, known limitations	NOT_RUN
 HAND-02	Gate	Human eligibility and authorship	Creator resolution, meaningful human contribution, personal sign-off if needed	NOT_RUN
 HAND-03	Gate	PR scope and disclosure	Only proven issue closures, AI assistance, precise hardware limits	NOT_RUN
