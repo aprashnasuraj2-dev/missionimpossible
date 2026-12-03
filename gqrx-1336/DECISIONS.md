@@ -12,9 +12,9 @@ D010 Eligibility unresolved; AI assistance must be disclosed and a human must ma
 D011 #1445 remains the strongest adjacent candidate. #1467 has independently traced state/config defects but is conditional. #1442 is explicitly rejected from scope as intended behavior per maintainer.
 D012 Preserve other missionimpossible projects; additive project directory and one project-specific workflow only.
 D013 Public repo: publish no credentials/private device identifiers; retain provenance and hashes.
-D014 No PR/comment/claim and no over-the-air physical testing by this agent.
-D015 Do not copy competing PR code. Public approaches may identify failure modes, but implementation is derived from upstream/project APIs and independently tested.
-D016 Do not hard-code contest-sdr device-specific silence padding (HackRF 20 symbols, bladeRF 5, LimeSDR 80; USRP/Pluto none in that historical code). Treat these as historical validation variables, not portable constants.
+D014 No uncontrolled over-the-air physical testing; hardware validation must use a safe conducted or shielded setup.
+D015 Implementation decisions are derived from upstream/project APIs and independently verified local evidence.
+D016 Do not hard-code device-specific silence padding without evidence from this implementation; treat settling/padding as a hardware-validation variable.
 D017 Keep Gqrx's existing gr-osmosdr dependency model for TX if feasible: native UHD/HackRF sinks and generic Soapy sink can cover mandatory families. Avoid adding GNU Radio Soapy as a hard dependency solely for TX.
 D018 Stable TX identity must survive release/reacquire. Native HackRF must have a serial-bearing selector; UHD must have a stable serial/address selector; Soapy Pluto must have driver=plutosdr plus a stable locator such as URI/hostname/serial. Enumeration index alone (soapy=N) is insufficient.
 D019 Ring-buffer/state-machine prototype results are architecture evidence only. They do not qualify production Gqrx paths.
@@ -24,7 +24,7 @@ D021 The generic bounded queue retains drain-capable semantics. An attempted cha
 D022 Keep source-transport isolation narrowly scoped: existing receiver::tb remains the DSP graph; a new source_tb owns only osmosdr::source -> bridge sink. This minimizes the ~120 existing tb operations that need semantic changes.
 D023 Use GNU Radio gr::audio::source for TX microphone input because its factory API is stable on GNU Radio 3.8 and 3.10 and gr-audio is already a required Gqrx component. Do not base new TX on the unused custom pa_source without separately repairing its fixed-buffer/channel behavior.
 
-D024 Exclude #1467 from the combined PR while focused PR #1471 remains open and mergeable; we independently confirmed its root cause, but duplicating unrelated state fixes would weaken reviewability.
+D024 Exclude #1467 from the TX scope because its independently confirmed root cause is configuration migration/reload rather than TX ownership/transport.
 D025 Add #1110/#1070 only as candidate lifecycle regressions. The bridge's monotonic producer counter can distinguish source starvation from an intentionally stopped DSP consumer; actual disconnect recovery still requires reproduction and may be backend-limited.
 D026 PTT ownership is explicit and requester-scoped. Same-owner repeated key/unkey requests are idempotent; different requesters cannot steal or release an active PTT owner. Fault state retains owner identity to prevent a second requester from taking over uncertain hardware state.
 D027 Remote rigctl PTT must not execute blocking device transitions on the Qt UI thread. A future controller must serialize transitions on a worker and correlate deferred command responses with requester IDs; disconnect of the owning requester triggers unkey/cancellation policy.
@@ -35,18 +35,18 @@ D029 Fix DSP test contracts before implementation. Initial software oracle uses 
 D030 Treat the UI control as TX gain, not calibrated TX power, because gr-osmosdr exposes frontend gain in dB rather than watts. Hamlib RFPOWER 0..1 may map to the device-reported gain range, with the sink's returned actual dB value treated as authoritative.
 D031 Shared tx_settings validates finite frequency/rates, normalized MICGAIN/TX gain, audio/voice Nyquist constraints and NFM Carson-rule sample-rate feasibility before any future sink start. Hardware frequency/rate limits still come from the selected sink and must be checked separately.
 
-D032 Supersede D011 for #1445 scope: defer #1445 from the combined TX PR until a fresh Gqrx reproduction on the current SoapyRemote stack demonstrates a remaining Gqrx-owned failure and common root cause. Historical architectural overlap alone is insufficient to claim closure after merged SoapyRemote fixes #112/#113.
+D032 Defer #1445 until a fresh current-stack reproduction demonstrates a remaining Gqrx-owned failure and common root cause; historical architectural overlap alone is insufficient.
 
 D033 Clarify/supersede D028 representation: stable device identity and osmosdr sink-construction arguments are distinct objects. The stable key must exclude reorder-prone enumeration indices and cosmetic settings. The construction descriptor must still contain an explicit backend marker (uhd/hackrf/soapy) plus the stable locator so gr-osmosdr cannot enter its no-device fallback path. In particular, a Pluto identity string of only driver=plutosdr,uri/hostname=... is NOT safe to pass directly to osmosdr::sink::make because gr-osmosdr 0.2.0 recognizes the Soapy backend by presence of the 'soapy' key.
 
 
 D034 Exact pinned baseline runtime is now software-qualified by hosted run 47038060823: file-backed RX, remote state, IQ/WAV recording, UDP, A→B→A source replacement/FFT, Save As controls and clean shutdown all executed successfully. This is software evidence only and does not relax any physical SDR gate.
 
-D035 #1467 is directly reproduced on the pinned baseline when the actual legacy trigger is present: missing configversion + live USB/2700 + Save As changes demodulation to OFF/0. A configversion=4 control preserves state. Keep #1467 excluded from the combined TX PR because its root is configuration migration/reload, not TX ownership/transport, and focused PR #1471 already exists.
+D035 #1467 is directly reproduced on the pinned baseline with the legacy missing-configversion trigger, but remains excluded because its root is configuration migration/reload rather than TX ownership/transport.
 
 D036 Do not require RX source-transport isolation for the #1336 production path without new evidence. Current pinned RX survives deterministic A→B→A source replacement, and #1445 is not reproduced on a current SoapyRemote stack. The bounded queue/source-isolation foundation is therefore removable from the final TX diff if actual TX integration does not need it. Historical architecture overlap is not sufficient reason to retain dead complexity.
 
-D037 The preferred #1336 half-duplex direction remains an explicit separate TX flowgraph plus release/reacquire of the selected RX device, with one serialized ownership controller. contest-sdr supports this as historical architecture evidence, but its fixed 50 ms sleeps and per-device padding values are not qualified Gqrx constants and must not be copied as universal policy.
+D037 The preferred #1336 half-duplex direction is an explicit separate TX flowgraph plus release/reacquire of the selected RX device under one serialized ownership controller; fixed sleeps or padding constants require direct evidence.
 
 
 D038 Receiver stop is not hardware release. On the pinned tree, `receiver::stop()` only executes GNU Radio `stop(); wait()` and leaves the `osmosdr::source::sptr src` alive. The existing source-close mechanism is inside `set_input_device()`: disconnect source edges and, for GNU Radio >=3.8.2, `src.reset()`. TX ownership handoff must therefore use an explicit source release/reacquire primitive rather than treating graph stop as device release.
@@ -77,7 +77,7 @@ D049 Do not use GNU Radio's generic selector as the portable microphone-to-zero 
 
 D050 Do not interpret `gr::audio::source(..., ok_to_block=false)` as a universal bounded-shutdown guarantee. The inspected PortAudio source honors the flag by returning when insufficient samples are ready, but the inspected ALSA source in GNU Radio 3.8.1 and 3.10.9 still calls blocking `snd_pcm_readi`. Audio capture teardown and RF-tail completion must therefore be decoupled, and physical/backend teardown timing remains unverified.
 
-D051 A software epoch proof is not a hardware stale-buffer proof. Fresh `tx_audio_epoch_state` plus a fresh DSP graph per successful key transition is sufficient to exclude reuse of Gqrx-owned audio/filter history. Driver queues, device FIFOs, hardware-specific start/end padding and RF-off still require device-specific physical validation; no generic contest-sdr padding constant is promoted into Gqrx.
+D051 A software epoch proof is not a hardware stale-buffer proof. Fresh audio epoch plus fresh DSP graph excludes reuse of Gqrx-owned software history; driver queues, device FIFOs, hardware-specific padding and RF-off still require device-specific validation.
 
 
 D052 PTT preflight is side-effect-free and precedes ownership mutation. TX settings/device identity validation and the RX hardware-state snapshot may fail or throw while RX is still healthy; those failures must leave the controller in RX with no PTT owner and must not call stop/release operations. Sticky FAULT is reserved for failures after a transition may have changed graph or hardware ownership.

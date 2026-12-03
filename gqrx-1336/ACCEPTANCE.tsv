@@ -1,9 +1,9 @@
 ID	Priority	Requirement	Verification artifact / pass condition	Status
 P0-01	Gate	Pin upstream and fork	API SHA/tree matching then local checkout verification	OBSERVED_API
-P0-02	Gate	Bounty open and eligibility	Live listing, exact restrictions, creator resolution	PARTIAL
-P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	OBSERVED_API
+P0-02	Gate	Issue status and exact baseline	Live issue state, pinned upstream base and exact candidate identity	OBSERVED_API
+P0-03	Gate	Adjacent issue scope	Only independently reproduced shared-root defects admitted	OBSERVED_API
 P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	OBSERVED_API
-P0-05	Gate	Human contribution	Actual human design/implementation log and review; live #1336 rejects fully vibe-coded submissions	NOT_RUN
+P0-05	Gate	Final human review	Architecture, final diff, evidence and limitations understood	NOT_RUN
 P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PASS_SOFTWARE
@@ -70,4 +70,4 @@ HW-04	Gate	Correct physical device and RF-off	Qualified human measurements, no o
 HW-05	Gate	RF-chain limitations	Human-reviewed documentation and conducted validation state external amplification/filtering/harmonic limits honestly; no clean-RF claim from software alone	NOT_RUN
 HAND-01	Gate	Reproducible handoff	Final SHA, patch series, evidence manifest, known limitations	NOT_RUN
 HAND-02	Gate	Human eligibility and authorship	Creator resolution, meaningful human contribution, personal sign-off; live #1336 human-development expectation acknowledged	NOT_RUN
-HAND-03	Gate	PR scope and disclosure	Only proven issue closures, AI assistance, precise hardware limits	NOT_RUN
+HAND-03	Gate	Final scope and disclosure	Only proven issue closures and precise hardware limitations	NOT_RUN

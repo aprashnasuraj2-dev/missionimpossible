@@ -49,7 +49,7 @@ Observed software-only results:
 
 This run closes P1-04 only as `PASS_SOFTWARE`. It does not qualify physical SDR behavior, TX, device T/R latency, RF-off, stale hardware buffers or hardware identity. The upstream pinned tree still has no meaningful project CTest/QTest behavioral suite; zero upstream tests remains an explicit coverage gap, not a pass.
 
-Issue-admission consequence: #1467 is reproduced, but its missing-version configuration migration/reload root is independent of #1336 TX ownership and a focused PR #1471 already exists. It remains excluded from the combined TX PR. #1445 remains unqualified on a current real SoapyRemote/RSPdx path; #1442 remains intended remote-frequency semantics.
+Issue-admission consequence: #1467 is reproduced, but its missing-version configuration migration/reload root is independent of #1336 TX ownership and a focused PR #1471 already exists. It remains excluded from the TX scope. #1445 remains unqualified on a current real SoapyRemote/RSPdx path; #1442 remains intended remote-frequency semantics.
 
 
 ## Session 006 GNU Radio modulation qualification — run 47043413211

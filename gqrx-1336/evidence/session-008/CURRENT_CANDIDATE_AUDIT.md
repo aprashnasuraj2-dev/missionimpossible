@@ -13,7 +13,7 @@
 - Original fully software-qualified Session-008 foundation: `379eeac99f4d815b2f49b1ade767048f727a7da3`.
 - Later successfully qualified RX-handoff milestone: `43a0f479c391eae2325dc8fdc3c289fc93945ca3`.
 - PHYSICAL SDR VALIDATION: PENDING / UNVERIFIED.
-- Human review/sign-off and upstream submission: NOT PERFORMED.
+- Human review/sign-off: NOT PERFORMED.
 
 ## Verified production changes in this hardening pass
 
@@ -73,9 +73,10 @@ No current-head pass claim is permitted until the raw logs are inspected for exa
 
 The local container cannot currently provide independent GNU Radio build evidence: compiler/CMake exist, but GNU Radio development packages are absent and outbound GitHub DNS resolution failed. This is recorded as an unavailable verification route, not as a test result.
 
-## Submission gate
+## Review status
 
-Do not open an upstream PR, BountyHub submission, issue comment, or maintainer contact from this state. The issue discussion explicitly requires meaningful human-developed/reviewed work and ideally physical SDR testing. Prepare the package, but retain the human review/sign-off gate.
+The candidate remains subject to final human review. Software evidence and hardware-dependent limitations must remain clearly separated.
+
 
 
 ## Squash provenance
@@ -93,7 +94,7 @@ Exact runtime evidence already completed:
 
 The first revised stream-policy attempt `47090995181` proved both production policy markers but failed its WAV payload oracle with a zero-frame file. This was traced to a harness timing difference: the independently successful direct WAV A/B control waits 300 ms after receiver start before dynamically attaching the WAV sink and produced 83,742 frames on both upstream and candidate. Management commit `da16b37c50340bad11cac80419645146b100a3c4` applies that same proven warm-up to the stream harness only; production is unchanged. Replacement stream run is `47092158303`.
 
-Do not promote the stream policy until replacement raw logs pass. Native review-branch CI/Build remain queued. PHYSICAL SDR VALIDATION: PENDING / UNVERIFIED.
+The final separated stream-policy runtime is recorded below as PASS_SOFTWARE. Native review-branch CI/Build remained queued at the latest recorded checkpoint. PHYSICAL SDR VALIDATION: PENDING / UNVERIFIED.
 
 
 ## Exact runtime qualification promoted

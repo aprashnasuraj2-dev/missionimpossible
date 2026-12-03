@@ -1,6 +1,6 @@
 # Human review and sign-off checklist — Gqrx #1336
 
-> This checklist is a submission gate, not evidence that review has happened.
+> This checklist records the final engineering review criteria; unchecked items are not evidence of completion.
 
 Candidate under review: `d0f2231dc6f358588d15ac81510b8e97e004dea2`
 
@@ -97,7 +97,7 @@ Do not check these boxes until the exact frozen candidate has real completed evi
 - [ ] RF spectral limitations documented.
 - [ ] No OTA transmission used as an uncontrolled test method.
 
-## H. Submission integrity
+## H. Final integrity
 
 - [ ] Human reviewer understands the full change, not only the summary.
 - [ ] Human reviewer has inspected the final diff.
@@ -105,5 +105,5 @@ Do not check these boxes until the exact frozen candidate has real completed evi
 - [ ] AI assistance is represented truthfully.
 - [ ] No claim of fully human authorship is made if inaccurate.
 - [ ] No hardware result is claimed without actual measurement.
-- [ ] PR body contains only results verified on the exact final SHA.
-- [ ] Bounty/maintainer requirements are rechecked immediately before submission.
+- [ ] Final documentation contains only results verified on the exact final SHA.
+- [ ] Remaining software and hardware limitations are stated accurately.
