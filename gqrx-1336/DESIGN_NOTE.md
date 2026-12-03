@@ -99,3 +99,14 @@ For #1336, the narrower architecture is:
 6. any exception or uncertain teardown/reacquisition enters FAULT and denies re-key.
 
 This direction matches contest-sdr's separate RX/TX ownership pattern at the architectural level only. Device-specific settling/padding remains a physical-qualification variable. No universal 50 ms sleep or historical zero-padding length is promoted into Gqrx from that project.
+
+
+## Exact ownership boundary from pinned receiver and gr-osmosdr
+
+Pinned Gqrx keeps `src` as a long-lived `osmosdr::source::sptr`. `receiver::stop()` stops and waits for the top block but does not reset that pointer, so it cannot establish exclusive TX ownership by itself. The current `set_input_device()` path demonstrates the release sequence already known to work in Gqrx: stop/wait if running, disconnect the source edge(s), then reset the source pointer on GNU Radio >=3.8.2 before constructing a replacement source.
+
+The TX side has a dangerous convenience fallback that must remain unreachable. `osmosdr::sink::make(args)` parses the argument list and checks for a recognized sink backend key. If none is found, `sink_impl` enumerates all compiled sink implementations and appends the first discovered transmitter. Consequently, descriptor validation is a safety boundary, not cosmetic validation: empty, unsupported, malformed, and mixed-backend strings must fail before sink construction.
+
+Gqrx discovery gives us a better input than labels. `CIoConfig` calls `osmosdr::device::find()`, removes only the presentation `label`, serializes the remaining key/value address and stores that string as `input/device`. UHD discovery includes UHD's returned device address and label; HackRF's backend resolves selectors longer than one character as serial suffixes; Soapy enumeration exports the driver's kwargs and adds a volatile `soapy=<index>`. For supported Soapy Pluto devices, normalization must discard the volatile index value while retaining stable driver plus URI/hostname/serial selectors.
+
+Descriptor qualification must consider the entire known source-backend namespace. A string that combines `rtl` or another RX-only marker with `hackrf`, `uhd` or `soapy` is not a trustworthy statement that RX and TX refer to one physical device and is therefore denied.
