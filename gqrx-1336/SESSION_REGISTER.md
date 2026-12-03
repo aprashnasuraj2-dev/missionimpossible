@@ -26,3 +26,11 @@ Prototype evidence: dependency-free C++14 bounded ring/state machine compiled wi
 Infrastructure: added missionimpossible gqrx qualification workflow and TARGET_REF. Connector-authored commits did not spawn Actions; workflow remains unexecuted.
 Gate status: P0/P1/P2 materially advanced but not complete; physical hardware gates untouched; no production feature branch or PR/comment/claim.
 Exact next work: implement independently testable production foundations (device identity classifier and state machine/test target) on a new fork branch, then qualify via available build evidence before integrating GNU Radio source isolation.
+
+## Session 003 — production-safe foundations
+Date 2026-12-03. Operator: AI-assisted implementation; no human authorship claimed.
+Production branch feature/gqrx-1336-tx-lifecycle created from exact base. Three small commits were made: ef21bf7 (bounded queue, fail-closed transition model, CTest wiring), e28e46f (fail-closed TX device identity classifier), aa7c24a (bounded timed queue wait for graph shutdown). Fork master remains untouched.
+Local verification applies only to dependency-free foundation code: optimized C++14, ASan+UBSan and TSan passed with -Wall -Wextra -Werror. Exact commands/hashes are in evidence/session-003/FOUNDATION.md. Full Gqrx build remains blocked locally by missing GNU Radio/gr-osmosdr/Qt development packages and network access.
+Source research refined #1467 into a source-proven configversion/demod migration defect plus a distinct programmatic audio-gain synchronization weakness. No Qt patch was committed without the full build gate. #1442 remains excluded as intended behavior.
+GNU Radio 3.8/3.10 API audit established stable audio::source, frequency_modulator_fc, hilbert_fc and converter APIs, and confirmed Gqrx's existing arbitrary-rate resamplers can be reused.
+Next target is a GNU Radio IQ transport bridge and receiver ownership refactor, but it must not be promoted as build-qualified until a real dependency-equipped runner builds the exact candidate.

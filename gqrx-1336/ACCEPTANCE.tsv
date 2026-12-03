@@ -25,8 +25,8 @@ TX-07	Required	Epoch isolation	Distinct audio fixtures, no stale sample replay i
 DEV-01	Required	USRP via UHD	Exact selection, real sink build; conducted physical qualification separate	NOT_RUN
 DEV-02	Required	HackRF One	Exclusive ownership, real sink build, physical handoff checks	NOT_RUN
 DEV-03	Required	PlutoSDR	Backend identity and real sink build, conducted qualification	NOT_RUN
-DEV-04	Required	RX-only rejection	Unsupported selected radio never invokes any TX sink	NOT_RUN
-DEV-05	Required	Multi-device identity	Ambiguous/missing/reordered device denied; no wrong-radio activation	NOT_RUN
+DEV-04	Required	RX-only rejection	Unsupported selected radio never invokes any TX sink	PARTIAL
+DEV-05	Required	Multi-device identity	Ambiguous/missing/reordered device denied; no wrong-radio activation	PARTIAL
 DEV-06	Required	Capability enumeration	Unavailable backend/gain/telemetry represented honestly	NOT_RUN
 DEV-07	Required	Ownership release	No conflicting handles; source/sink destruction verified	NOT_RUN
 DEV-08	Required	Device disconnect	Safe cancellation/lockout; no false recovery report	NOT_RUN
@@ -45,7 +45,7 @@ LIFE-01	Required	Startup/shutdown	No spontaneous TX; window close during TX test
 LIFE-02	Required	Transitions	Repeated successful/failed cycles and invariant trace	PARTIAL
 LIFE-03	Required	Exceptions	Inject each acquire/start/stop/release/restore failure	PARTIAL
 LIFE-04	Required	Audio loss/timeout	Cancel TX, recover or lock out with explicit fault	NOT_RUN
-LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy use	NOT_RUN
+LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy use	PARTIAL
 LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	NOT_RUN
 LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	PARTIAL
 LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	PARTIAL
