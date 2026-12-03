@@ -47,3 +47,12 @@ D035 #1467 is directly reproduced on the pinned baseline when the actual legacy 
 D036 Do not require RX source-transport isolation for the #1336 production path without new evidence. Current pinned RX survives deterministic A→B→A source replacement, and #1445 is not reproduced on a current SoapyRemote stack. The bounded queue/source-isolation foundation is therefore removable from the final TX diff if actual TX integration does not need it. Historical architecture overlap is not sufficient reason to retain dead complexity.
 
 D037 The preferred #1336 half-duplex direction remains an explicit separate TX flowgraph plus release/reacquire of the selected RX device, with one serialized ownership controller. contest-sdr supports this as historical architecture evidence, but its fixed 50 ms sleeps and per-device padding values are not qualified Gqrx constants and must not be copied as universal policy.
+
+
+D038 Receiver stop is not hardware release. On the pinned tree, `receiver::stop()` only executes GNU Radio `stop(); wait()` and leaves the `osmosdr::source::sptr src` alive. The existing source-close mechanism is inside `set_input_device()`: disconnect source edges and, for GNU Radio >=3.8.2, `src.reset()`. TX ownership handoff must therefore use an explicit source release/reacquire primitive rather than treating graph stop as device release.
+
+D039 Never call `osmosdr::sink::make()` with an empty or unrecognized backend descriptor. Current gr-osmosdr `sink_impl` checks whether any known sink backend key is present; if none is present, it enumerates supported TX backends and appends the first discovered device. A Gqrx TX factory must make that fallback path structurally unreachable.
+
+D040 Device discovery already preserves machine identity separately from UI labels. `CIoConfig` gets `osmosdr::device::find()`, removes only `label`, serializes the remaining device address, exposes it as `input/device`, and saves the exact edit text. TX qualification may therefore parse the actual configured RX descriptor; it must not infer identity from the display label.
+
+D041 Fail closed on mixed backend markers across the full RX backend namespace, not only multiple sink-capable markers. A descriptor containing an RX-only marker plus a TX-capable marker (for example `rtl=0,hackrf=<serial>`) is ambiguous and must be denied even though gr-osmosdr's sink selection could choose the TX-capable key.
