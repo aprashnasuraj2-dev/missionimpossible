@@ -4,7 +4,7 @@
 >
 > Candidate: `d0f2231dc6f358588d15ac81510b8e97e004dea2`
 >
-> Current status: exact-head qualification is in progress. RX handoff and IQ-topology runtimes are green on this exact candidate; descriptor, revised WAV-policy/UDP+IQ runtime, foundation matrix/sanitizer, and native cross-platform CI/Build are still pending/queued. Physical SDR validation is unavailable and remains pending/unverified. Meaningful human review/sign-off is still required.
+> Current status: exact-head RX handoff, IQ topology, live descriptor, and separated WAV-policy/UDP+IQ runtime qualifications are green. The exact foundation matrix/sanitizer is partially complete with the sanitizer job already green; remaining matrix cells and native cross-platform CI/Build are still running/queued. Physical SDR validation is unavailable and remains pending/unverified. Meaningful human review/sign-off is still required.
 
 ## Proposed title
 

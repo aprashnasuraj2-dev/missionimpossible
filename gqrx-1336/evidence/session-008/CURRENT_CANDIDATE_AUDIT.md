@@ -94,3 +94,19 @@ Exact runtime evidence already completed:
 The first revised stream-policy attempt `47090995181` proved both production policy markers but failed its WAV payload oracle with a zero-frame file. This was traced to a harness timing difference: the independently successful direct WAV A/B control waits 300 ms after receiver start before dynamically attaching the WAV sink and produced 83,742 frames on both upstream and candidate. Management commit `da16b37c50340bad11cac80419645146b100a3c4` applies that same proven warm-up to the stream harness only; production is unchanged. Replacement stream run is `47092158303`.
 
 Do not promote the stream policy until replacement raw logs pass. Native review-branch CI/Build remain queued. PHYSICAL SDR VALIDATION: PENDING / UNVERIFIED.
+
+
+## Exact runtime qualification promoted
+
+The final review candidate now has exact-SHA raw-log success for all four specialized receiver/runtime gates:
+
+| Gate | Run | Exact result |
+|---|---:|---|
+| RX handoff | 47090995184 | PASS_SOFTWARE |
+| IQ topology | 47090995208 | PASS_SOFTWARE |
+| Receiver descriptor truth | 47092158296 | PASS_SOFTWARE |
+| WAV policy + UDP/IQ handoff | 47093717551 | PASS_SOFTWARE |
+
+The final stream-policy run records 59,166 WAV frames (48 kHz stereo PCM16, RMS 7,538.474), 21 pre-handoff UDP packets / 21,504 bytes, 77 post-handoff UDP packets / 78,848 bytes, and 323,554 I/Q complex samples. Both production driver markers and the analyzer marker passed.
+
+Foundation run `47090995177` has exact-candidate ASan+UBSan success and multiple Linux matrix cells already green but is not yet complete. Native review-branch CI `47088420799` and Build `47088420777` remain queued. Do not call the entire software candidate fully qualified until those states are reconciled.

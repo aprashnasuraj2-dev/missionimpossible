@@ -240,3 +240,17 @@ After the DockRDS compile fix, exact candidate `9d54ce5232a75e854fbb569fa14b0c46
 Engineering `76af3e6738ae975207cdb6acaf056de79a3c9402` moves socket ownership out of callback-visible containers before close, disconnects socket callbacks, emits owner loss once, and adds a direct regression. It also updates the state-machine, AM mic-gain and PFB epoch-isolation tests to measure their intended invariants. Exact `71970ea4...` sanitizer/Linux diagnostics then passed every corrected test except a second stale failed-start exception oracle. Engineering `2493dd3ca37c1681980f21e92581e1b861fda292` aligns that final oracle with `abort_tx`.
 
 Current squash-ready review candidate is `f898a9d1690302a21b0b198be671b4afafb2a2ca`, exact tree `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`, parent unchanged upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Qualification pin `13c49610c9e4932050d0f6ec3b8a3aa1d695ccd9` targets it. See `evidence/session-008/SUPERSEDED_9D54_71970_FINDINGS.md`.
+
+
+### Exact review-candidate runtime qualification — d0f2231d
+
+Exact review candidate `d0f2231dc6f358588d15ac81510b8e97e004dea2`, tree `8f2bbc05a03954c9781f1f22dc5e49afad22805e`, now has the following raw-log-qualified runtime evidence:
+
+- RX transactional handoff run `47090995184`: SUCCESS. Raw log proves exact candidate/tree and `receiver transactional handoff runtime: PASS`. The recorded I/Q output size was 2,228,008 bytes.
+- IQ topology run `47090995208`: SUCCESS. Raw log proves exact candidate/tree, 501,715 recorded complex samples, a first-window 1 kHz fixture and final-window 2 kHz fixture with >10x discriminator, plus both runtime and analyzer PASS markers.
+- Live receiver descriptor run `47092158296`: SUCCESS. Raw log proves exact candidate/tree, the deliberately injected missing-source open failure, and `receiver live-descriptor regression: PASS`.
+- Final separated WAV-policy / UDP+I/Q handoff run `47093717551`: SUCCESS. Raw log proves exact candidate/tree, `active WAV handoff preflight rejected without RX mutation: PASS`, `receiver UDP+IQ handoff runtime: PASS`, and analyzer `WAV rejection policy and UDP+IQ handoff continuity: PASS`. Observed evidence: pre-handoff UDP 21 packets / 21,504 bytes; post-handoff UDP 77 packets / 78,848 bytes; finalized WAV 59,166 frames at 48 kHz stereo PCM16 with RMS 7,538.474; I/Q recording 323,554 complex samples with the expected 1 kHz fixture dominant in both first and final windows.
+
+The final stream result required a harness correction, not a production change. Earlier combined harness attempts mixed UDP with the independent WAV-policy phase and produced header-only WAV files. A direct upstream-vs-candidate WAV control had already proven 83,742 frames on both sides. The final harness therefore tests the user-required independent properties separately: WAV-only side-effect-free PTT denial first; UDP+I/Q continuity through real handoff second.
+
+These runtime results are software-only. They do not establish physical device ownership, driver buffering, RF-off latency, or emission behavior.
