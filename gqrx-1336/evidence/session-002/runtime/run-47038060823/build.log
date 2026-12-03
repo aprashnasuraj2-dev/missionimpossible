@@ -1,0 +1,84 @@
+[  0%] Built target gqrx_autogen_timestamp_deps
+[  1%] Automatic MOC for target gqrx
+[  1%] Built target gqrx_autogen
+[  2%] Generating ui_remote_control_settings.h
+[  3%] Generating qrc_icons.cpp
+[  4%] Generating qrc_textfiles.cpp
+[  6%] Generating ui_afsk1200win.h
+[  7%] Generating ui_agc_options.h
+[  8%] Generating ui_audio_options.h
+[  9%] Generating ui_demod_options.h
+[ 10%] Generating ui_dockaudio.h
+[ 12%] Generating ui_dockbookmarks.h
+[ 13%] Generating ui_dockfft.h
+[ 14%] Generating ui_dockinputctl.h
+[ 15%] Generating ui_dockrds.h
+[ 16%] Generating ui_dockrxopt.h
+[ 18%] Generating ui_dxc_options.h
+[ 19%] Generating ui_ioconfig.h
+[ 20%] Generating ui_iq_tool.h
+[ 21%] Generating ui_mainwindow.h
+[ 22%] Generating ui_nb_options.h
+[ 24%] Building CXX object src/CMakeFiles/gqrx.dir/gqrx_autogen/mocs_compilation.cpp.o
+[ 25%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/main.cpp.o
+[ 26%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/receiver.cpp.o
+[ 27%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/mainwindow.cpp.o
+[ 28%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/remote_control_settings.cpp.o
+[ 30%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/remote_control.cpp.o
+[ 31%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/recentconfig.cpp.o
+[ 32%] Building CXX object src/CMakeFiles/gqrx.dir/applications/gqrx/file_resources.cpp.o
+[ 33%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/afsk1200/cafsk12.cpp.o
+[ 34%] Building C object src/CMakeFiles/gqrx.dir/dsp/afsk1200/costabf.c.o
+[ 36%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/filter/fir_decim.cpp.o
+[ 37%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rds/decoder_impl.cc.o
+[ 38%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rds/parser_impl.cc.o
+[ 39%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/agc_impl.cpp.o
+[ 40%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/correct_iq_cc.cpp.o
+[ 42%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/downconverter.cpp.o
+[ 43%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/fm_deemph.cpp.o
+[ 44%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/lpf.cpp.o
+[ 45%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/resampler_xx.cpp.o
+[ 46%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_agc_xx.cpp.o
+[ 48%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_demod_am.cpp.o
+[ 49%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_demod_fm.cpp.o
+[ 50%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_fft.cpp.o
+[ 51%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_filter.cpp.o
+[ 53%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_meter.cpp.o
+[ 54%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_noise_blanker_cc.cpp.o
+[ 55%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/rx_rds.cpp.o
+[ 56%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/sniffer_f.cpp.o
+[ 57%] Building CXX object src/CMakeFiles/gqrx.dir/dsp/stereo_demod.cpp.o
+[ 59%] Building CXX object src/CMakeFiles/gqrx.dir/interfaces/udp_sink_f.cpp.o
+[ 60%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/afsk1200win.cpp.o
+[ 61%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/agc_options.cpp.o
+[ 62%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/audio_options.cpp.o
+[ 63%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/bandplan.cpp.o
+[ 65%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/bookmarks.cpp.o
+[ 66%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/bookmarkstablemodel.cpp.o
+[ 67%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/ctk/ctkRangeSlider.cpp.o
+[ 69%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/demod_options.cpp.o
+[ 71%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockaudio.cpp.o
+[ 72%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockbookmarks.cpp.o
+[ 73%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockfft.cpp.o
+[ 74%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockinputctl.cpp.o
+[ 75%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockrds.cpp.o
+[ 77%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dockrxopt.cpp.o
+[ 78%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dxc_options.cpp.o
+[ 79%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/dxc_spots.cpp.o
+[ 80%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/freqctrl.cpp.o
+[ 81%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/ioconfig.cpp.o
+[ 83%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/iq_tool.cpp.o
+[ 84%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/meter.cpp.o
+[ 85%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/nb_options.cpp.o
+[ 86%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/plotter.cpp.o
+[ 87%] Building CXX object src/CMakeFiles/gqrx.dir/qtgui/qtcolorpicker.cpp.o
+[ 89%] Building CXX object src/CMakeFiles/gqrx.dir/receivers/nbrx.cpp.o
+[ 90%] Building CXX object src/CMakeFiles/gqrx.dir/receivers/receiver_base.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/gqrx.dir/receivers/wfmrx.cpp.o
+[ 92%] Building CXX object src/CMakeFiles/gqrx.dir/pulseaudio/pa_device_list.cc.o
+[ 93%] Building CXX object src/CMakeFiles/gqrx.dir/pulseaudio/pa_sink.cc.o
+[ 95%] Building CXX object src/CMakeFiles/gqrx.dir/pulseaudio/pa_source.cc.o
+[ 96%] Building CXX object src/CMakeFiles/gqrx.dir/qrc_icons.cpp.o
+[ 97%] Building CXX object src/CMakeFiles/gqrx.dir/qrc_textfiles.cpp.o
+[ 98%] Linking CXX executable gqrx
+[100%] Built target gqrx
