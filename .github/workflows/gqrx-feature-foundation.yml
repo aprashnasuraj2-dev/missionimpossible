@@ -101,9 +101,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ctest --test-dir build -N 2>&1 | tee ctest-inventory.txt
-          grep -Eq 'Total Tests: 3$' ctest-inventory.txt
-          ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log
+          (
+            cd build
+            ctest -N 2>&1 | tee ../ctest-inventory.txt
+            grep -Eq 'Total Tests: 3$' ../ctest-inventory.txt
+            ctest --output-on-failure 2>&1 | tee ../ctest.log
+          )
 
       - name: Validate package metadata
         shell: bash
@@ -185,9 +188,12 @@ jobs:
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         run: |
           set -euo pipefail
-          ctest --test-dir build-san -N 2>&1 | tee ctest-san-inventory.log
-          grep -Eq 'Total Tests: 3$' ctest-san-inventory.log
-          ctest --test-dir build-san --output-on-failure 2>&1 | tee ctest-san.log
+          (
+            cd build-san
+            ctest -N 2>&1 | tee ../ctest-san-inventory.log
+            grep -Eq 'Total Tests: 3$' ../ctest-san-inventory.log
+            ctest --output-on-failure 2>&1 | tee ../ctest-san.log
+          )
 
       - name: Upload sanitizer evidence
         uses: actions/upload-artifact@v7
