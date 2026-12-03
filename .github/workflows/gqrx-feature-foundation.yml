@@ -39,20 +39,34 @@ jobs:
             git cmake libboost-dev libpulse-dev portaudio19-dev libsndfile-dev \
             liblog4cpp5-dev gnuradio-dev gr-osmosdr liborc-0.4-dev \
             appstream desktop-file-utils
+
       - name: Install Qt5
         if: matrix.image == 'ubuntu:20.04'
-        run: apt-get install -y qt5-default libqt5svg5-dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get install -y qt5-default libqt5svg5-dev
+
       - name: Install Qt6
         if: matrix.image != 'ubuntu:20.04'
-        run: apt-get install -y qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get install -y qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev
+
       - name: Checkout exact candidate
         uses: actions/checkout@v7
         with:
           repository: aprashnasuraj2-dev/gqrx
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
+
       - name: Trust checkout inside container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Record provenance
         shell: bash
         run: |
@@ -66,8 +80,9 @@ jobs:
             pkg-config --modversion gnuradio-runtime || true
             pkg-config --modversion gnuradio-osmosdr || true
             qmake --version || qmake6 --version || true
-          } | tee provenance.txt
+          } 2>&1 | tee provenance.txt
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+
       - name: Configure
         shell: bash
         run: |
@@ -75,113 +90,21 @@ jobs:
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DLINUX_AUDIO_BACKEND:STRING=${{ matrix.backend }} 2>&1 | tee configure.log
+
       - name: Compile full Gqrx candidate
         shell: bash
         run: |
           set -euo pipefail
           cmake --build build -j2 2>&1 | tee build.log
+
       - name: Inventory and run tests
         shell: bash
         run: |
           set -euo pipefail
           ctest --test-dir build -N 2>&1 | tee ctest-inventory.txt
-          grep -Eq 'Total Tests: 3
-      - name: Validate package metadata
-        shell: bash
-        run: |
-          set -euo pipefail
-          desktop-file-validate dk.gqrx.gqrx.desktop
-          if [ "${{ matrix.image }}" = "ubuntu:24.04" ]; then
-            appstreamcli validate --no-net dk.gqrx.gqrx.appdata.xml
-          fi
-      - name: Upload matrix evidence
-        uses: actions/upload-artifact@v7
-        with:
-          name: feature-foundation-${{ strategy.job-index }}-${{ matrix.backend }}
-          path: |
-            provenance.txt
-            configure.log
-            build.log
-            ctest-inventory.txt
-            ctest.log
-          if-no-files-found: error
-          retention-days: 90
-
-  sanitizer:
-    name: Foundation ASan+UBSan / Ubuntu 24.04
-    runs-on: ubuntu-latest
-    container:
-      image: ubuntu:24.04
-      env:
-        DEBIAN_FRONTEND: noninteractive
-    steps:
-      - name: Install dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          apt-get update -qq
-          apt-get install -y \
-            git cmake g++ libboost-dev libpulse-dev portaudio19-dev libsndfile-dev \
-            liblog4cpp5-dev gnuradio-dev gr-osmosdr liborc-0.4-dev \
-            qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev
-      - name: Checkout exact candidate
-        uses: actions/checkout@v7
-        with:
-          repository: aprashnasuraj2-dev/gqrx
-          ref: ${{ env.CANDIDATE_SHA }}
-          fetch-depth: 0
-      - name: Trust checkout inside container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Configure sanitizer build
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          cmake -S . -B build-san \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio \
-            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" 2>&1 | tee configure-san.log
-      - name: Build foundation tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake --build build-san -j2 --target \
-            gqrx_tx_foundation_test gqrx_tx_dsp_reference_test gqrx_tx_settings_test 2>&1 | tee build-san.log
-      - name: Run foundation tests under sanitizers
-        shell: bash
-        env:
-          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
-          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-        run: |
-          set -euo pipefail
-          ctest --test-dir build-san -N 2>&1 | tee ctest-san-inventory.log
-          grep -Eq 'Total Tests: 3
-      - name: Upload sanitizer evidence
-        uses: actions/upload-artifact@v7
-        with:
-          name: feature-foundation-sanitizer
-          path: |
-            configure-san.log
-            build-san.log
-            ctest-san-inventory.log
-            ctest-san.log
-          if-no-files-found: error
-          retention-days: 90
- ctest-san-inventory.log
-          ctest --test-dir build-san --output-on-failure 2>&1 | tee ctest-san.log
-      - name: Upload sanitizer evidence
-        uses: actions/upload-artifact@v7
-        with:
-          name: feature-foundation-sanitizer
-          path: |
-            configure-san.log
-            build-san.log
-            ctest-san.log
-          if-no-files-found: error
-          retention-days: 90
- ctest-inventory.txt
+          grep -Eq 'Total Tests: 3$' ctest-inventory.txt
           ctest --test-dir build --output-on-failure 2>&1 | tee ctest.log
+
       - name: Validate package metadata
         shell: bash
         run: |
@@ -190,6 +113,7 @@ jobs:
           if [ "${{ matrix.image }}" = "ubuntu:24.04" ]; then
             appstreamcli validate --no-net dk.gqrx.gqrx.appdata.xml
           fi
+
       - name: Upload matrix evidence
         uses: actions/upload-artifact@v7
         with:
@@ -220,14 +144,20 @@ jobs:
             git cmake g++ libboost-dev libpulse-dev portaudio19-dev libsndfile-dev \
             liblog4cpp5-dev gnuradio-dev gr-osmosdr liborc-0.4-dev \
             qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev
+
       - name: Checkout exact candidate
         uses: actions/checkout@v7
         with:
           repository: aprashnasuraj2-dev/gqrx
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
+
       - name: Trust checkout inside container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Configure sanitizer build
         shell: bash
         run: |
@@ -238,12 +168,16 @@ jobs:
             -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio \
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" 2>&1 | tee configure-san.log
+
       - name: Build foundation tests
         shell: bash
         run: |
           set -euo pipefail
           cmake --build build-san -j2 --target \
-            gqrx_tx_foundation_test gqrx_tx_dsp_reference_test gqrx_tx_settings_test 2>&1 | tee build-san.log
+            gqrx_tx_foundation_test \
+            gqrx_tx_dsp_reference_test \
+            gqrx_tx_settings_test 2>&1 | tee build-san.log
+
       - name: Run foundation tests under sanitizers
         shell: bash
         env:
@@ -252,7 +186,9 @@ jobs:
         run: |
           set -euo pipefail
           ctest --test-dir build-san -N 2>&1 | tee ctest-san-inventory.log
-          grep -Eq 'Total Tests: 3
+          grep -Eq 'Total Tests: 3$' ctest-san-inventory.log
+          ctest --test-dir build-san --output-on-failure 2>&1 | tee ctest-san.log
+
       - name: Upload sanitizer evidence
         uses: actions/upload-artifact@v7
         with:
@@ -261,18 +197,6 @@ jobs:
             configure-san.log
             build-san.log
             ctest-san-inventory.log
-            ctest-san.log
-          if-no-files-found: error
-          retention-days: 90
- ctest-san-inventory.log
-          ctest --test-dir build-san --output-on-failure 2>&1 | tee ctest-san.log
-      - name: Upload sanitizer evidence
-        uses: actions/upload-artifact@v7
-        with:
-          name: feature-foundation-sanitizer
-          path: |
-            configure-san.log
-            build-san.log
             ctest-san.log
           if-no-files-found: error
           retention-days: 90
