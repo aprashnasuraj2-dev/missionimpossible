@@ -162,6 +162,8 @@ jobs:
           assert one("l AF")==["-12.5"], one("l AF")
           assert one("F 100000000")==["RPRT 0"], one("F 100000000")
           assert one("f",2)==["100000000"], one("f",2)
+          assert one("M USB 2700")==["RPRT 0"], one("M USB 2700")
+          assert one("m",2)==["USB","2700"], one("m",2)
           assert one("U RECORD 1")==["RPRT 0"], one("U RECORD 1")
           assert one("u RECORD")==["1"], one("u RECORD")
           assert one("U RECORD 0")==["RPRT 0"], one("U RECORD 0")
