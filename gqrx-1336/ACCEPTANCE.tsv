@@ -3,7 +3,7 @@ P0-01	Gate	Pin upstream and fork	API SHA/tree matching then local checkout verif
 P0-02	Gate	Bounty open and eligibility	Live listing, exact restrictions, creator resolution	PARTIAL
 P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	OBSERVED_API
 P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	OBSERVED_API
-P0-05	Gate	Human contribution	Actual human design/implementation log and review	NOT_RUN
+P0-05	Gate	Human contribution	Actual human design/implementation log and review; live #1336 rejects fully vibe-coded submissions	NOT_RUN
 P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PASS_SOFTWARE
@@ -69,5 +69,5 @@ HW-03	Gate	Pluto physical	Conducted RF capture and buffer/teardown checks	NOT_RU
 HW-04	Gate	Correct physical device and RF-off	Qualified human measurements, no over-air emissions	NOT_RUN
 HW-05	Gate	RF-chain limitations	Human-reviewed documentation and conducted validation state external amplification/filtering/harmonic limits honestly; no clean-RF claim from software alone	NOT_RUN
 HAND-01	Gate	Reproducible handoff	Final SHA, patch series, evidence manifest, known limitations	NOT_RUN
-HAND-02	Gate	Human eligibility and authorship	Creator resolution, meaningful human contribution, personal sign-off if needed	NOT_RUN
+HAND-02	Gate	Human eligibility and authorship	Creator resolution, meaningful human contribution, personal sign-off; live #1336 human-development expectation acknowledged	NOT_RUN
 HAND-03	Gate	PR scope and disclosure	Only proven issue closures, AI assistance, precise hardware limits	NOT_RUN

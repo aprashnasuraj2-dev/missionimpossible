@@ -188,3 +188,8 @@ A lifecycle audit exposed a pre-transition correctness gap: RX state snapshot/de
 Current exact production head is `379eeac99f4d815b2f49b1ade767048f727a7da3`. Its push workflows are CI run `47052196596` and Build run `47052196590`; both were still queued at this checkpoint. Neither `b6f71aa`, `7058db4` nor `379eeac` receives new qualification credit from this checkpoint. The last fully qualified production candidate remains `e911b5d5602117f04a90e25817d7771ffce95c5e` until raw current-head logs prove otherwise.
 
 Next engineering gate after current-head qualification: implement a transactional receiver source release/reacquire adapter. Preflight must capture actual device state; release must detach every direct source edge including `src -> iq_sink` when decimation=1 and IQ recording is active; reacquisition must restore the exact source without dummy-source fallback and verify restored hardware state before reporting RX ownership.
+
+
+### Session 008 live-upstream recheck
+
+Live upstream `master` remains exactly the pinned base `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`, so no rebase is required before the current runtime-lifecycle work. Issue #1336 remains open. Its current discussion continues to make maintainability, burst/tail correctness, latency, device-specific behavior and honest RF limitations central; the bounty owner additionally rejects fully vibe-coded submissions and prefers human developers with hardware experience. P0-05/HAND-02 therefore remain open final-submission gates. No upstream interaction was performed.
