@@ -94,3 +94,9 @@ A manual inspection of run `47039341518` job `144023455721` found that the sanit
 An attempted incremental workflow edit at mission commit `b2fcf323245576b6265bc9ae53918b3350c263a7` corrupted the YAML because a JavaScript string-replacement token was interpreted specially. That commit is a mission-harness failure only; it did not touch `aprashnasuraj2-dev/gqrx` or any production source. The workflow was then replaced atomically at mission commit `ba5cf5042e429188e1b2e84008bab2b65e5242cc`.
 
 The restored qualifier uses explicit Bash `set -euo pipefail` for configure/build/test pipelines, builds the exact `gqrx_tx_*` targets under ASan+UBSan, inventories CTest and requires exactly three discovered tests before execution, and preserves logs as artifacts. Matrix and sanitizer results are considered unqualified until a run of this strict workflow completes and raw logs confirm execution.
+
+
+### Qualification harness portability correction
+Strict run `47039683750` validated that the corrected sanitizer job truly built and executed all three tests under ASan+UBSan, and Ubuntu 24.04 / PortAudio full-built Gqrx and executed the same three tests successfully. However, Ubuntu 20.04 / PortAudio failed the inventory guard because CTest 3.16 did not honor the newer `ctest --test-dir build` invocation: the log showed `Test project .../missionimpossible` and `Total Tests: 0` even though the three test binaries had built. This is a workflow portability defect, not evidence of a candidate test failure.
+
+Mission commit `639d1ea97a49cdc7d8fb20a254340fbdcce0561a` replaces `--test-dir` with a portable subshell that changes into `build` / `build-san` before running CTest. Run `47039683750` is therefore partial evidence only; no full-matrix pass is credited from it.
