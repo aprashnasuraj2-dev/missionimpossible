@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Original Session 001 runner; syntax checked locally, not run against Gqrx.
+# Prepared, not run against Gqrx in Session 001. Run on connected, dependency-equipped host.
 set -euo pipefail
 if [[ $# != 3 ]]; then echo 'Usage: baseline.sh /absolute/path/to/checkout /absolute/path/to/external/evidence Qt5|Qt6' >&2; exit 2; fi
 src=$(realpath "$1"); ev=$(realpath -m "$2"); qt=$3
@@ -23,9 +23,10 @@ backend=${GQRX_AUDIO_BACKEND:-Pulseaudio}
 cmake -S "$src" -B "$run/build" -D"$flag"=ON -DCMAKE_BUILD_TYPE=Release -DLINUX_AUDIO_BACKEND="$backend"
 cmake --build "$run/build" --parallel "${JOBS:-2}"
 ctest --test-dir "$run/build" -N | tee "$run/test-inventory.log"
+# No registered tests is an explicit gap, not a successful test pass.
 if grep -Eq 'Total Tests: 0$' "$run/test-inventory.log"; then
   echo 'NO REGISTERED TESTS: baseline behavior checks still required.'
 else
   ctest --test-dir "$run/build" --output-on-failure --no-tests=error
 fi
-# Successful build alone does not satisfy receiver behavior baseline.
+# A successful build alone does not satisfy the receiver behavior baseline.
