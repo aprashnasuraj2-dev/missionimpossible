@@ -134,6 +134,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gqrx-qualification-${{ matrix.image }}-${{ matrix.backend }}-${{ github.run_id }}
+          name: gqrx-qualification-${{ matrix.backend }}-${{ github.run_id }}-${{ strategy.job-index }}
           path: evidence
           if-no-files-found: error
