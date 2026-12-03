@@ -4,10 +4,10 @@
 
 - Production repository: `aprashnasuraj2-dev/gqrx`
 - Engineering branch: `feature/gqrx-1336-tx-lifecycle`
-- Engineering source SHA: `2493dd3ca37c1681980f21e92581e1b861fda292`
+- Engineering source SHA: `e8671bec7d8a73868ccd28ae87f0c801c99e60b5`
 - Review branch: `review/gqrx-1336-tx-support`
-- Squash-ready review candidate: `f898a9d1690302a21b0b198be671b4afafb2a2ca`
-- Exact tree shared by engineering and review candidates: `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`
+- Squash-ready review candidate: `d0f2231dc6f358588d15ac81510b8e97e004dea2`
+- Exact tree shared by engineering and review candidates: `8f2bbc05a03954c9781f1f22dc5e49afad22805e`
 - Review candidate parent: upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 - Upstream `gqrx-sdr/gqrx` master rechecked unchanged at `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`.
 - Original fully software-qualified Session-008 foundation: `379eeac99f4d815b2f49b1ade767048f727a7da3`.
@@ -24,7 +24,7 @@ The live branch advanced concurrently from `5bc124dc...` through bounded pre-rol
 3. `05fa4fba0c768091ae5a6c6120de774491756f6a` — align `tx_modulator` construction with mode-specific `tx_settings` validation so irrelevant AM/NFM controls cannot turn successful preflight into a deterministic post-acquisition graph failure.
 4. `9bd9f8f6387b436912e73e23f744e1156ced707f` — terminal shutdown now attempts TX graph abort/sink release before potentially blocking microphone teardown. The terminal cleanup intentionally does not claim RX recovery or rewrite transition ownership.
 5. `0b239e457b4be4538999bc8a0fa373902484061d` — reject out-of-range `tx_modulation` enum values at construction.
-6. `f898a9d1690302a21b0b198be671b4afafb2a2ca` — cleanup-pending microphone capture also rejects new epoch attachment, making `running()`, reuse, and attachment semantics consistent.
+6. `d0f2231dc6f358588d15ac81510b8e97e004dea2` — cleanup-pending microphone capture also rejects new epoch attachment, making `running()`, reuse, and attachment semantics consistent.
 
 ## Static audit results
 
@@ -56,18 +56,18 @@ UNVERIFIED / HARDWARE-DEPENDENT:
 
 ## Exact-head qualification pending
 
-Review-branch production workflows for `f898a9d1690302a21b0b198be671b4afafb2a2ca`:
+Review-branch production workflows for `d0f2231dc6f358588d15ac81510b8e97e004dea2`:
 
-- CI: run `47086290846` — QUEUED at last observation.
-- Build: run `47086290859` — QUEUED at last observation.
+- CI: run `47088420799` — QUEUED at last observation.
+- Build: run `47088420777` — QUEUED at last observation.
 
-Management qualification workflows pinned by management commit `13c49610c9e4932050d0f6ec3b8a3aa1d695ccd9`:
+Management qualification workflows pinned by management commit `e16a4ddc94f7736a170780a439fc231bf1d1d92a`:
 
-- Foundation matrix + ASan/UBSan: `47086408049` — QUEUED.
-- RX handoff runtime: `47086408067` — QUEUED.
-- IQ topology runtime: `47086408298` — QUEUED.
-- Receiver descriptor runtime: `47086408099` — QUEUED.
-- WAV/UDP stream handoff runtime: `47086408187` — QUEUED.
+- Foundation matrix + ASan/UBSan: `47090995177` — QUEUED.
+- RX handoff runtime: `47090995184` — QUEUED.
+- IQ topology runtime: `47090995208` — QUEUED.
+- Receiver descriptor runtime: `47092158296` — QUEUED.
+- WAV/UDP stream handoff runtime: `47092158303` — QUEUED.
 
 No current-head pass claim is permitted until the raw logs are inspected for exact SHA, 11-test inventory/pass count, sanitizer diagnostics, runtime PASS markers, and platform build warnings.
 
@@ -80,4 +80,17 @@ Do not open an upstream PR, BountyHub submission, issue comment, or maintainer c
 
 ## Squash provenance
 
-The review candidate is a new commit directly on the unchanged upstream base, but its Git tree is byte-for-byte identical to engineering SHA `2493dd3ca37c1681980f21e92581e1b861fda292`. The engineering branch is preserved and was not rewritten. Because the review commit has a different SHA, exact-head qualification is still mandatory and earlier engineering-head results are not promoted as final-candidate evidence.
+The review candidate is a new commit directly on the unchanged upstream base, but its Git tree is byte-for-byte identical to engineering SHA `e8671bec7d8a73868ccd28ae87f0c801c99e60b5`. The engineering branch is preserved and was not rewritten. Because the review commit has a different SHA, exact-head qualification is still mandatory and earlier engineering-head results are not promoted as final-candidate evidence.
+
+
+## Current exact-candidate campaign update
+
+Review candidate `d0f2231dc6f358588d15ac81510b8e97e004dea2` is byte-identical to engineering SHA `e8671bec7d8a73868ccd28ae87f0c801c99e60b5` at tree `8f2bbc05a03954c9781f1f22dc5e49afad22805e`.
+
+Exact runtime evidence already completed:
+- RX handoff run `47090995184`: SUCCESS; raw log proves exact candidate/tree and `receiver transactional handoff runtime: PASS`.
+- IQ topology run `47090995208`: SUCCESS; raw log proves exact candidate/tree, first 1 kHz / final 2 kHz recorder producer migration, and both runtime/analyzer PASS markers.
+
+The first revised stream-policy attempt `47090995181` proved both production policy markers but failed its WAV payload oracle with a zero-frame file. This was traced to a harness timing difference: the independently successful direct WAV A/B control waits 300 ms after receiver start before dynamically attaching the WAV sink and produced 83,742 frames on both upstream and candidate. Management commit `da16b37c50340bad11cac80419645146b100a3c4` applies that same proven warm-up to the stream harness only; production is unchanged. Replacement stream run is `47092158303`.
+
+Do not promote the stream policy until replacement raw logs pass. Native review-branch CI/Build remain queued. PHYSICAL SDR VALIDATION: PENDING / UNVERIFIED.

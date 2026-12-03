@@ -2,9 +2,9 @@
 
 > **PRE-SUBMISSION DRAFT ONLY. DO NOT POST YET.**
 >
-> Candidate: `f898a9d1690302a21b0b198be671b4afafb2a2ca`
+> Candidate: `d0f2231dc6f358588d15ac81510b8e97e004dea2`
 >
-> Current status: exact-head hosted qualification is queued, physical SDR validation is pending/unverified, and meaningful human review/sign-off is still required.
+> Current status: exact-head qualification is in progress. RX handoff and IQ-topology runtimes are green on this exact candidate; descriptor, revised WAV-policy/UDP+IQ runtime, foundation matrix/sanitizer, and native cross-platform CI/Build are still pending/queued. Physical SDR validation is unavailable and remains pending/unverified. Meaningful human review/sign-off is still required.
 
 ## Proposed title
 
@@ -35,6 +35,7 @@ Implemented required/basic scope:
 - finite software DSP drain before normal dekey;
 - remote-owner arbitration and automatic remote-disconnect dekey request;
 - shutdown RF cleanup before microphone backend teardown;
+- explicit WAV policy: PTT is rejected while RX WAV audio recording is active, while I/Q recording remains supported across the transactional source handoff;
 - focused unit/integration/runtime tests and sanitizer qualification infrastructure;
 - documentation of hardware-dependent limitations.
 
@@ -110,15 +111,15 @@ Remote PTT cannot arm TX by itself; it uses the same session arm and capability 
 
 The final posted PR must replace this section with exact observed evidence from the frozen candidate only.
 
-Required software evidence for candidate `f898a9d1690302a21b0b198be671b4afafb2a2ca`:
+Required software evidence for candidate `d0f2231dc6f358588d15ac81510b8e97e004dea2`:
 
-- production CI run `47086290846`;
-- production Build run `47086290859`;
-- strict 12-cell Linux audio-backend matrix + ASan/UBSan run `47086408049`;
-- RX handoff runtime `47086408067`;
-- IQ topology runtime `47086408298`;
-- live receiver descriptor runtime `47086408099`;
-- WAV/UDP handoff runtime `47086408187`.
+- production CI run `47088420799`;
+- production Build run `47088420777`;
+- strict 12-cell Linux audio-backend matrix + ASan/UBSan run `47090995177`;
+- RX handoff runtime `47090995184`;
+- IQ topology runtime `47090995208`;
+- live receiver descriptor runtime `47092158296`;
+- WAV/UDP handoff runtime `47092158303`.
 
 For every completed run, inspect raw logs rather than relying on the badge:
 
