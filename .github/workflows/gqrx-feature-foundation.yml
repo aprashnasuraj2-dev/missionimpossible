@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CANDIDATE_SHA: bca22c862c4f4833d6a1973eac196dd38a675169
+  CANDIDATE_SHA: 1223d1b46f0c271612de239785a7559172b7c3e3
 
 jobs:
   linux-matrix:
