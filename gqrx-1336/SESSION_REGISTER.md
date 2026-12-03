@@ -84,3 +84,13 @@ Actual runtime coverage: real pinned Gqrx file-source startup; DSP and remote fr
 The corrected #1467 reproducer used a profile with no configversion, selected USB/2700 live and performed Save As. Before: DSP=1, F=100010000, USB/2700, AF=-12.5. After: DSP=1, F=100010000, OFF/0, AF=-12.5. The issue is therefore reproduced, but excluded from the TX combined PR because its configuration migration/reload root is unrelated and PR #1471 already exists. #1445 remains deferred without a fresh current-stack SoapyRemote/hardware reproduction. #1442 remains excluded as intended semantics.
 
 No production implementation was created as part of this baseline closure. Existing feature branch head `ce94b923fa249d476adcf229298ba456fcdb79b9` is being separately requalified with a full hosted matrix before any further production edits.
+
+
+## Session 002 continuation — qualification harness correction
+Date 2026-12-03. Production candidate remained `607a822fe230193ca7cabd2410c72deac0e330d7`; no production code was changed during this correction.
+
+A manual inspection of run `47039341518` job `144023455721` found that the sanitizer job's green conclusion was not valid test evidence. Its CTest log reported all three tests as `Not Run` because the workflow attempted to build non-existent targets `tx_foundation_test`, `tx_dsp_reference_test`, and `tx_settings_test` instead of the actual CMake targets `gqrx_tx_foundation_test`, `gqrx_tx_dsp_reference_test`, and `gqrx_tx_settings_test`. Both the build and CTest commands were piped through `tee` without `pipefail`, masking their non-zero exits. Therefore no sanitizer pass is credited from run `47039341518`, and the same sanitizer portion of earlier corrected-harness run `47038678290` must not be treated as a sanitizer pass without raw-log proof.
+
+An attempted incremental workflow edit at mission commit `b2fcf323245576b6265bc9ae53918b3350c263a7` corrupted the YAML because a JavaScript string-replacement token was interpreted specially. That commit is a mission-harness failure only; it did not touch `aprashnasuraj2-dev/gqrx` or any production source. The workflow was then replaced atomically at mission commit `ba5cf5042e429188e1b2e84008bab2b65e5242cc`.
+
+The restored qualifier uses explicit Bash `set -euo pipefail` for configure/build/test pipelines, builds the exact `gqrx_tx_*` targets under ASan+UBSan, inventories CTest and requires exactly three discovered tests before execution, and preserves logs as artifacts. Matrix and sanitizer results are considered unqualified until a run of this strict workflow completes and raw logs confirm execution.
