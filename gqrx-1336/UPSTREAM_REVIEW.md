@@ -67,3 +67,14 @@ Re-reading argilo's #1336 comment exposed two concerns that were previously only
 They are now explicit as `LIFE-09` and `HW-05`. Both start `NOT_RUN`; contest-sdr is architecture evidence only and does not substitute for measurements on this Gqrx implementation.
 
 AsciiWolf's later issue comments also strengthen the non-technical gate: payout must be via BountyHub/Stripe, and new submissions are expected to be driven/reviewed by an actual human developer, ideally with SDR hardware. Existing `P0-05` and `HAND-02` remain the controlling gates; AI-executed evidence cannot self-promote them.
+
+
+## Session 002 runtime closure — exact pinned baseline
+
+Hosted run `47038060823` / job `144019173659` completed successfully against exact upstream commit `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Its 71-file artifact is `15686721605`, digest `sha256:f3806fbeb79b098e30c9150423d43d02b1d7508195b9d59183225c286dedf196`. Key raw text evidence is committed under `evidence/session-002/runtime/run-47038060823/`.
+
+The run closes the missing software RX baseline surface: real Gqrx file-backed RX, remote controls, IQ/WAV recording, UDP, FFT identity across A→B→A source changes, Save As and clean shutdown were exercised. This does not alter the existing upstream test-gap finding: the project's own pinned tree still contains no meaningful behavioral test suite.
+
+The same run reproduced #1467 only when its actual legacy trigger was present: missing `configversion` + live USB/2700 + Save As changed the mode to OFF/0 while frequency, DSP state and AF=-12.5 dB remained stable. The earlier current-version control preserved all four values. This is direct reproduction evidence, not a reason to merge #1467 into #1336: the root remains configuration migration/reload and focused PR #1471 exists.
+
+No fresh current-stack #1445 reproduction was obtained because the reported path requires a real/defensible SoapyRemote endpoint and affected hardware behavior not present in the hosted fixture. It stays deferred rather than being treated as passed or fixed.
