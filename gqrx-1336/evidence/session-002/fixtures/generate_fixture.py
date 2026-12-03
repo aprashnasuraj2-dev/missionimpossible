@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+import argparse, math, pathlib, struct
+
+def write_iq(path, tone_hz, rate, seconds):
+    n=int(rate*seconds)
+    with path.open("wb") as out:
+        for i in range(n):
+            amp=0.55+0.30*math.sin(2.0*math.pi*tone_hz*i/rate)
+            out.write(struct.pack("<ff", amp, 0.0))
+
+def write_cfg(path, iq, rate, center, rec):
+    dev=f"file='{iq.as_posix()}',rate={rate},freq={center},repeat=true,throttle=true"
+    path.write_text(f"""[General]
+configversion=4
+crashed=false
+[input]
+device={dev}
+sample_rate={rate}
+frequency={center}
+[receiver]
+demod=AM
+filter_low_cut=-5000
+filter_high_cut=5000
+[audio]
+gain=-60
+rec_dir={rec.as_posix()}
+udp_host=127.0.0.1
+udp_port=7355
+udp_stereo=false
+[remote_control]
+enabled=true
+port=7356
+""", encoding="utf-8")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--out", default="generated")
+    p.add_argument("--sample-rate", type=int, default=240000)
+    p.add_argument("--seconds", type=float, default=2.0)
+    p.add_argument("--center-hz", type=int, default=100000000)
+    a=p.parse_args()
+    out=pathlib.Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
+    rec=out/"recordings"; rec.mkdir(exist_ok=True)
+    one=out/"am_1khz.cf32"; two=out/"am_2khz.cf32"
+    write_iq(one,1000.0,a.sample_rate,a.seconds); write_iq(two,2000.0,a.sample_rate,a.seconds)
+    write_cfg(out/"baseline-a.conf",one,a.sample_rate,a.center_hz,rec)
+    write_cfg(out/"baseline-b.conf",two,a.sample_rate,a.center_hz,rec)
+    print(f"generated {one.stat().st_size} bytes per IQ fixture; samples={int(a.sample_rate*a.seconds)}")
+if __name__=="__main__": main()

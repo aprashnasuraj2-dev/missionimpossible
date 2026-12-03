@@ -1,14 +1,14 @@
 ID	Priority	Requirement	Verification artifact / pass condition	Status
 P0-01	Gate	Pin upstream and fork	API SHA/tree matching then local checkout verification	OBSERVED_API
 P0-02	Gate	Bounty open and eligibility	Live listing, exact restrictions, creator resolution	PARTIAL
-P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	PARTIAL
-P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	PARTIAL
+P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	OBSERVED_API
+P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	OBSERVED_API
 P0-05	Gate	Human contribution	Actual human design/implementation log and review	NOT_RUN
-P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PARTIAL
-P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PARTIAL
-P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PARTIAL
-P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	NOT_RUN
-P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	PARTIAL
+P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PASS_SOFTWARE
+P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PASS_SOFTWARE
+P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PASS_SOFTWARE
+P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	PARTIAL
+P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	PASS_SOFTWARE
 P1-06	Gate	Adjacent reproducers	Per-issue steps, actual outcome, root cause evidence	PARTIAL
 ARC-01	Gate	Lifecycle call graph	Ownership, locks, callback lifetime and cancellation map	PARTIAL
 ARC-02	Gate	Driver feasibility	Installed headers, libraries, sink factories, supported args	PARTIAL
@@ -52,10 +52,10 @@ LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race 
 REG-01	Required	RX state restoration	Frequency, mode, filter, gain, audio, run state vs baseline	NOT_RUN
 REG-02	Required	Recording/streaming	WAV, I/Q and UDP behavior; document during TX policy	NOT_RUN
 REG-03	Required	RX-only paths	No additional hardware acquisition, regressions or UI controls	NOT_RUN
-ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	PARTIAL
-ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	PARTIAL
-ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	PARTIAL
-ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	PARTIAL
+ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	DEFERRED
+ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	DEFERRED
+ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	DEFERRED
+ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	DEFERRED
 ISS-1442-01	Candidate	Remote frequency semantics	Distinguish tuning offset from intended center behavior	DEFERRED
 BUILD-01	Required	Portable candidate	Exact Qt/GNU Radio/platform matrix and failures/skips	PARTIAL
 SAN-01	Required	ASan/UBSan	Real TX path test logs; no unexplained findings	PARTIAL

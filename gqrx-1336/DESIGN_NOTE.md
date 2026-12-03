@@ -74,3 +74,7 @@ USB/LSB: use a 257-tap Hamming `gr::filter::hilbert_fc` at 48 kHz. USB uses the 
 NFM: voice conditioning and limiting, then 75 us pre-emphasis compatible with GNU Radio historical nbfm_tx and Gqrx receiver defaults. `frequency_modulator_fc` sensitivity is `2*pi*5000/quad_rate`. Candidate acceptance: 1 kHz tone at 0.5 normalized level produces 2500 Hz peak deviation within +/-1%, complex magnitude ripple <=0.1%, and 99% occupied bandwidth is measured and reported. The initial software compatibility guard is <=20 kHz for 5 kHz maximum deviation and 3 kHz voice bandwidth; this is not a regulatory emission-mask claim.
 
 All modes use deterministic vector/file sources in tests, reject invalid rate/gain/mode before any RF-capable sink starts, and do not rely on microphone or physical hardware for DSP correctness tests.
+
+
+## Session 002 scope correction
+The transport-isolation architecture remains technically useful for reducing unnecessary source teardown and for future #1110/#1070 qualification, but it is no longer evidence by itself for claiming #1445. The reported #1445 abort has third-party evidence of being contained by newer SoapyRemote; therefore #1445 is deferred unless a fresh current-stack Gqrx reproducer demonstrates a remaining failure owned by Gqrx and a before/after regression proves this architecture fixes it.

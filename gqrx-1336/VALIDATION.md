@@ -23,3 +23,11 @@ These thresholds were fixed before GNU Radio TX implementation:
 - USB/LSB: >=40 dB opposite-sideband suppression at 300, 1000 and 3000 Hz after transient removal; >=40 dB residual-carrier suppression. A 257-tap Hamming Hilbert design was selected because the independent filter model predicts 47.846621 dB worst-case image rejection across 300-3000 Hz; 129 taps predicts only 16.339571 dB and is rejected.
 - NFM: 0.5-level 1 kHz tone with 5 kHz full-scale setting gives 2.5 kHz peak deviation +/-1%; magnitude ripple <=0.1%; 99% occupied bandwidth measured and reported, with <=20 kHz initial software compatibility guard.
 - Any miss is FAIL until implementation/design is corrected. A threshold is not relaxed after seeing candidate results without a new independently justified design decision.
+
+
+## Deterministic baseline fixture kit
+Session 002 adds `evidence/session-002/fixtures/generate_fixture.py`, `remote_probe.py` and `udp_capture.py`. The generator emits two little-endian complex-float32 AM fixtures at 240 ksps for 2 seconds each, using gr-osmosdr repeat/throttle file-source configs:
+- 1 kHz envelope: 3,840,000 bytes; SHA256 `285bdb2e258429487ea5c2e85afbfc30ad73ef050bbeed522b7c3a6f4960cc0a`
+- 2 kHz envelope: 3,840,000 bytes; SHA256 `cc1b1c90187cecced6ddb74eab07f7330a3e5d1f7538ca27402345107a303ad4`
+
+Observed fixture-only checks: `python3 -m py_compile generate_fixture.py remote_probe.py udp_capture.py` exit 0; generator exit 0. These are not Gqrx behavioral results. A real baseline run must still capture DSP on/off, frequency/mode/gain commands, WAV and IQ recording, UDP streaming, A→B→A source switching, Save As state preservation and clean shutdown. GUI-only actions remain unexecuted until a dependency-equipped GUI runner is available.
