@@ -109,3 +109,9 @@ Strict portable workflow run `47040154778` completed successfully against exact 
 Representative raw-log verification confirms that the fixed workflow did not merely produce green conclusions: Qt5/CMake 3.16.3 and Qt6 cells full-built Gqrx, required exactly three CTests and executed all three successfully. The sanitizer job built the actual `gqrx_tx_*` targets, discovered exactly three tests and executed 3/3 successfully; no sanitizer finding appeared in the inspected test output.
 
 Durable job/artifact IDs and SHA-256 digests are recorded in `evidence/session-002/qualification/run-47040154778/MANIFEST.md`. This qualifies the current foundation code for further software integration. It does not qualify any actual TX graph, PTT/RPC path or physical SDR behavior because those are not implemented/tested yet.
+
+
+### Mixed-backend identity qualification
+Production head `b84072a4f690bcc689079671dccc8da0175918b9` changes device qualification so a configured RX string must contain exactly one known gr-osmosdr source-backend marker before UHD/HackRF/Pluto authorization is considered. Adversarial mixed descriptors such as `rtl+hackrf`, `file+uhd`, `airspy+soapy`, and `netsdr+uhd` are denied.
+
+Strict run `47041009241` completed successfully in all 12 Linux matrix cells plus ASan+UBSan. Durable job/artifact identifiers and digests are recorded in `evidence/session-002/qualification/run-47041009241/MANIFEST.md`. Physical device identity remains unverified.
