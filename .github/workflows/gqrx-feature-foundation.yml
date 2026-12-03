@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: 89137385c5a96c206395a65ec906d17d33859564
+  CANDIDATE_SHA: 305ff7dce3f5244abdfd0fa6e78b85e4c5063e76
 
 jobs:
   linux-matrix:
