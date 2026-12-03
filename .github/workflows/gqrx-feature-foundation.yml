@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: d72b654f16daea4ba6cdc06ff90797d73935420c
+  CANDIDATE_SHA: 9d9789ead1d89e35c99cd3cefa1a5458e81a62c6
 
 jobs:
   linux-matrix:
@@ -104,7 +104,7 @@ jobs:
           (
             cd build
             ctest -N 2>&1 | tee ../ctest-inventory.txt
-            grep -Eq 'Total Tests: 9$' ../ctest-inventory.txt
+            grep -Eq 'Total Tests: 10$' ../ctest-inventory.txt
             ctest --output-on-failure 2>&1 | tee ../ctest.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics.log
@@ -200,7 +200,7 @@ jobs:
           (
             cd build-san
             ctest -N 2>&1 | tee ../ctest-san-inventory.log
-            grep -Eq 'Total Tests: 9$' ../ctest-san-inventory.log
+            grep -Eq 'Total Tests: 10$' ../ctest-san-inventory.log
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics-san.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics-san.log
