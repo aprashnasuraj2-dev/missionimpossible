@@ -1,0 +1,33 @@
+gr-osmosdr 0.2.0.0 (0.2.0) gnuradio 3.10.9.2
+built-in source types: file fcd rtl rtl_tcp uhd miri hackrf bladerf rfspace airspy airspyhf soapy redpitaya freesrp xtrx
+FM demod gain: 3.05577
+rx_nb_cc :info: set_min_output_buffer on block 12 to 32768
+Resampling audio 96000 -> 48000
+IQ DCR alpha: 1.04166e-05
+Using audio backend: auto
+IQ DCR samp_rate: 240000
+IQ DCR alpha: 4.16665e-06
+Changing NB_RX quad rate: 96000 -> 240000
+Generating taps for new filter   LO: -5000   HI: 5000   TW: 2000   Taps: 115
+fft path=/home/runner/work/missionimpossible/missionimpossible/extended-evidence/fft-a.tsv bins=8192 max=2.03006e+07
+Starting UDP streaming, Host: 127.0.0.1, Port: 7355, Mono
+Disconnected UDP streaming
+Set input device:
+  old: file='\''/home/runner/work/_temp/gqrx-fixture/am_1khz.cf32'\'',rate=240000,freq=100000000,repeat=true,throttle=true
+  new: file='\''/home/runner/work/_temp/gqrx-fixture/am_2khz.cf32'\'',rate=240000,freq=100000000,repeat=true,throttle=true
+source-switch=A->B
+gr-osmosdr 0.2.0.0 (0.2.0) gnuradio 3.10.9.2
+built-in source types: file fcd rtl rtl_tcp uhd miri hackrf bladerf rfspace airspy airspyhf soapy redpitaya freesrp xtrx
+IQ DCR samp_rate: 240000
+IQ DCR alpha: 4.16665e-06
+Set input device:
+  old: file='\''/home/runner/work/_temp/gqrx-fixture/am_2khz.cf32'\'',rate=240000,freq=100000000,repeat=true,throttle=true
+  new: file='\''/home/runner/work/_temp/gqrx-fixture/am_1khz.cf32'\'',rate=240000,freq=100000000,repeat=true,throttle=true
+fft path=/home/runner/work/missionimpossible/missionimpossible/extended-evidence/fft-b.tsv bins=8192 max=2.03005e+07
+source-switch=B->A
+gr-osmosdr 0.2.0.0 (0.2.0) gnuradio 3.10.9.2
+built-in source types: file fcd rtl rtl_tcp uhd miri hackrf bladerf rfspace airspy airspyhf soapy redpitaya freesrp xtrx
+IQ DCR samp_rate: 240000
+IQ DCR alpha: 4.16665e-06
+fft path=/home/runner/work/missionimpossible/missionimpossible/extended-evidence/fft-a2.tsv bins=8192 max=2.03006e+07
+receiver baseline driver: PASS
