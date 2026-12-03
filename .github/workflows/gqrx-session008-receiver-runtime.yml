@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      CANDIDATE_SHA: 269d01803ebde94f535491001adcdb5e5c510051
+      CANDIDATE_SHA: 021c3863d7cab7dfac3631c5a3dbb9fc146b806c
     steps:
       - name: Checkout mission repository
         uses: actions/checkout@v7
