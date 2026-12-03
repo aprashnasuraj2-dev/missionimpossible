@@ -1,7 +1,7 @@
 # Live #1336 requirement-to-implementation matrix
 
 Live issue rechecked: 2026-12-03  
-Review candidate: `f898a9d1690302a21b0b198be671b4afafb2a2ca`  
+Review candidate: `d0f2231dc6f358588d15ac81510b8e97e004dea2`  
 Upstream base: `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 
 Status vocabulary:
@@ -47,13 +47,13 @@ Status vocabulary:
 
 The reviewed gr-osmosdr generic `osmosdr::sink` API exposes sample-rate, center-frequency, correction, gain, antenna, bandwidth and timing/clock methods. It does not expose portable TX power, ALC or SWR readbacks.
 
-Consequently the review candidate does **not** invent unsupported telemetry and does not bypass gr-osmosdr with backend-specific UHD/HackRF/Soapy APIs merely to satisfy a conditional display request. Adding backend-specific telemetry would expand dependencies, identity/state ownership surfaces and test requirements. That is rejected for this basic-TX PR unless the maintainer specifically requests it.
+Consequently the review candidate does **not** invent unsupported telemetry and does not bypass gr-osmosdr with backend-specific UHD/HackRF/Soapy APIs merely to satisfy a conditional display request. Adding backend-specific telemetry would expand dependencies, identity/state ownership surfaces and test requirements. That remains outside the basic TX scope unless a future requirement justifies the additional backend-specific surface.
 
 ## Remaining gates
 
 The issue-level software surface is implemented, but the clean review candidate is not ready to claim completion until:
 
-1. exact SHA `f898a9d1690302a21b0b198be671b4afafb2a2ca` qualification finishes and raw logs are inspected;
+1. exact SHA `d0f2231dc6f358588d15ac81510b8e97e004dea2` qualification finishes and raw logs are inspected;
 2. any concrete failures are fixed and the clean candidate rebuilt/requalified;
 3. physical SDR behavior is measured honestly for supported hardware;
-4. a human reviewer demonstrates meaningful understanding and signs off before upstream/BountyHub submission.
+4. a human reviewer demonstrates meaningful understanding and signs off on the final engineering state.

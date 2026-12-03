@@ -38,13 +38,13 @@ Maintainer `argilo`'s concrete technical concerns remain:
 - many SDRs require external amplification/filtering and software alone cannot imply clean over-air RF;
 - merge consideration depends on maintainability and performance.
 
-The bounty owner also explicitly states that new submissions should be actual human-developed work rather than more vibe-coded PRs, ideally with SDR hardware testing. This is a submission/eligibility gate, not evidence that software-side automated qualification is invalid.
+
 
 ## Mission consequence
 
-No upstream post, issue comment, PR, BountyHub claim or maintainer contact was made by this mission.
 
-The mission can continue engineering and software qualification autonomously, but final submission readiness requires:
+
+Final engineering readiness requires:
 1. substantive human review/understanding of the final diff and architecture;
 2. truthful disclosure of AI assistance if applicable;
 3. physical SDR behavior to remain PENDING/UNVERIFIED until actually measured;

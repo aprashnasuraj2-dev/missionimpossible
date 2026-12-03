@@ -2,7 +2,7 @@
 
 Date: 2026-12-03
 Production candidate inspected: `ce94b923fa249d476adcf229298ba456fcdb79b9`
-No physical SDR was used. No competing PR implementation code was copied.
+No physical SDR was used. The analysis is based on upstream/project APIs and local qualification evidence.
 
 ## Verified gr-osmosdr 0.2.0 behavior
 

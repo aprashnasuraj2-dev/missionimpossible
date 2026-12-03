@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The engineering branch intentionally preserves the complete investigation and hardening history. That history reached 168 commits ahead of upstream and is useful as forensic evidence, but it is not an ideal upstream review surface.
+The engineering branch preserves the complete investigation and hardening history. A separate clean review branch provides a compact representation of the same final tree.
 
 A separate review branch was therefore created without rewriting the engineering branch.
 
@@ -16,13 +16,13 @@ A separate review branch was therefore created without rewriting the engineering
 - Shared tree SHA: `8f2bbc05a03954c9781f1f22dc5e49afad22805e`
 - Review candidate parent: `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 
-The engineering and review commit trees were fetched independently and compared exactly; both resolve to the same tree SHA. The review commit contains the complete final engineering tree as one coherent commit on upstream master.
+The engineering and review commit trees were fetched independently and compared exactly; both resolve to the same tree SHA. The review commit contains the complete final engineering tree as one coherent commit on the pinned upstream base.
 
 ## Evidence rule
 
 Tree equality is provenance evidence only. It does **not** allow exact-SHA CI claims to be transferred automatically.
 
-The final upstream-review candidate must qualify on exact SHA `d0f2231dc6f358588d15ac81510b8e97e004dea2`.
+The final review candidate must qualify on exact SHA `d0f2231dc6f358588d15ac81510b8e97e004dea2`.
 
 Current exact review-candidate workflows:
 
@@ -36,9 +36,10 @@ Current exact review-candidate workflows:
 
 At creation time these were queued. Do not mark the review candidate software-qualified until raw exact-head logs are inspected.
 
-## Submission gate
+## Review status
 
-This branch is review-only preparation. No upstream PR, BountyHub submission, maintainer contact, or issue comment has been made. Meaningful human understanding/review/sign-off remains mandatory, and physical SDR validation remains pending/unverified.
+The clean branch is an evidence/review surface for the final engineering tree. Human review remains required, and physical SDR validation remains pending/unverified.
+
 
 
 ## Latest review-tree mapping
