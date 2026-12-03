@@ -49,6 +49,8 @@ jobs:
           repository: aprashnasuraj2-dev/gqrx
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
+      - name: Trust checkout inside container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Record provenance
         run: |
           {
@@ -114,6 +116,8 @@ jobs:
           repository: aprashnasuraj2-dev/gqrx
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
+      - name: Trust checkout inside container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Configure sanitizer build
         run: |
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
