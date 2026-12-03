@@ -1,0 +1,13 @@
+fixture_sha256:
+285bdb2e258429487ea5c2e85afbfc30ad73ef050bbeed522b7c3a6f4960cc0a  am_1khz.cf32
+cc1b1c90187cecced6ddb74eab07f7330a3e5d1f7538ca27402345107a303ad4  am_2khz.cf32
+
+iq_recording:
+597b78a538e8918756e84fe4374c6c0b265b5359ac6e3312e1d505d03b5ae4a4  gqrx_20261203_045254_100000000_240000_fc.raw
+
+wav_recording:
+2456898b42413668189845afd8b363c277b464f847430662ca899082d1643bac  gqrx_20261203_045256_100000000.wav
+RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, stereo 48000 Hz
+
+process:
+gqrx_exit=0
