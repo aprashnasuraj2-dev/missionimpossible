@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: 274a8fa322b155be3e304135167080edf2c7bd6c
+  CANDIDATE_SHA: 2641772dbce2a117e74e7ae2d72d19fb9bdf8927
 
 jobs:
   linux-matrix:
@@ -104,7 +104,7 @@ jobs:
           (
             cd build
             ctest -N 2>&1 | tee ../ctest-inventory.txt
-            grep -Eq 'Total Tests: 3$' ../ctest-inventory.txt
+            grep -Eq 'Total Tests: 4$' ../ctest-inventory.txt
             ctest --output-on-failure 2>&1 | tee ../ctest.log
           )
 
@@ -179,7 +179,8 @@ jobs:
           cmake --build build-san -j2 --target \
             gqrx_tx_foundation_test \
             gqrx_tx_dsp_reference_test \
-            gqrx_tx_settings_test 2>&1 | tee build-san.log
+            gqrx_tx_settings_test \
+            gqrx_tx_modulator_test 2>&1 | tee build-san.log
 
       - name: Run foundation tests under sanitizers
         shell: bash
@@ -191,7 +192,7 @@ jobs:
           (
             cd build-san
             ctest -N 2>&1 | tee ../ctest-san-inventory.log
-            grep -Eq 'Total Tests: 3$' ../ctest-san-inventory.log
+            grep -Eq 'Total Tests: 4$' ../ctest-san-inventory.log
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
           )
 
