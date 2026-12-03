@@ -1,0 +1,60 @@
+CMake Deprecation Warning at CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Found OpenGL: /usr/lib/x86_64-linux-gnu/libOpenGL.so
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
+-- Checking for module 'gnuradio-osmosdr'
+--   Found gnuradio-osmosdr, version 0.2.0.0
+-- Found Gnuradio-osmosdr: /usr/lib/x86_64-linux-gnu/libgnuradio-osmosdr.so
+-- Found Threads: TRUE
+-- Checking for module 'gmp'
+--   Found gmp, version 6.3.0
+-- Found GMP: /usr/lib/x86_64-linux-gnu/libgmpxx.so
+-- Using GMP.
+-- Found MPLIB: /usr/lib/x86_64-linux-gnu/libgmpxx.so
+CMake Warning (dev) at /usr/local/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake:76 (find_package):
+  Policy CMP0167 is not set: The FindBoost module is removed.
+Call Stack (most recent call first):
+  /usr/lib/x86_64-linux-gnu/cmake/gnuradio/GnuradioConfig.cmake:28 (find_dependency)
+  CMakeLists.txt:143 (find_package)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.83.0/BoostConfig.cmake (found suitable version "1.83.0", minimum required is "1.83.0") found components: date_time program_options system regex thread unit_test_framework
+-- Found Volk: Volk::volk
+-- User set python executable /usr/bin/python3
+CMake Warning (dev) at /usr/lib/x86_64-linux-gnu/cmake/gnuradio/GrPython.cmake:21 (find_package):
+  Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules are removed.
+Call Stack (most recent call first):
+  /usr/lib/x86_64-linux-gnu/cmake/gnuradio/GnuradioConfig.cmake:37 (include)
+  CMakeLists.txt:143 (find_package)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+-- Found PythonInterp: /usr/bin/python3 (found version "3.12.3")
+CMake Warning (dev) at /usr/lib/x86_64-linux-gnu/cmake/gnuradio/GrPython.cmake:27 (find_package):
+  Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules are removed.
+Call Stack (most recent call first):
+  /usr/lib/x86_64-linux-gnu/cmake/gnuradio/GnuradioConfig.cmake:37 (include)
+  CMakeLists.txt:143 (find_package)
+This warning is for project developers.  Use -Wno-dev to suppress it.
+-- Found PythonLibs: /usr/lib/x86_64-linux-gnu/libpython3.12.so (found suitable exact version "3.12.3")
+-- Pulseaudio backend enabled
+-- Configuring done (1.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/runner/work/missionimpossible/missionimpossible/build
