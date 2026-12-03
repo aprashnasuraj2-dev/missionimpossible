@@ -1,0 +1,35 @@
+{
+  "trigger": "missing configversion -> live USB/2700 -> Save As",
+  "before": {
+    "u DSP": [
+      "1"
+    ],
+    "f": [
+      "100010000"
+    ],
+    "m": [
+      "USB",
+      "2700"
+    ],
+    "l AF": [
+      "-12.5"
+    ]
+  },
+  "after": {
+    "u DSP": [
+      "1"
+    ],
+    "f": [
+      "100010000"
+    ],
+    "m": [
+      "OFF",
+      "0"
+    ],
+    "l AF": [
+      "-12.5"
+    ]
+  },
+  "preserved": false,
+  "demod_corrupted": true
+}
