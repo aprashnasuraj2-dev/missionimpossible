@@ -100,3 +100,12 @@ The restored qualifier uses explicit Bash `set -euo pipefail` for configure/buil
 Strict run `47039683750` validated that the corrected sanitizer job truly built and executed all three tests under ASan+UBSan, and Ubuntu 24.04 / PortAudio full-built Gqrx and executed the same three tests successfully. However, Ubuntu 20.04 / PortAudio failed the inventory guard because CTest 3.16 did not honor the newer `ctest --test-dir build` invocation: the log showed `Test project .../missionimpossible` and `Total Tests: 0` even though the three test binaries had built. This is a workflow portability defect, not evidence of a candidate test failure.
 
 Mission commit `639d1ea97a49cdc7d8fb20a254340fbdcce0561a` replaces `--test-dir` with a portable subshell that changes into `build` / `build-san` before running CTest. Run `47039683750` is therefore partial evidence only; no full-matrix pass is credited from it.
+
+
+### Session 002 continuation — strict foundation qualification closure
+
+Strict portable workflow run `47040154778` completed successfully against exact production candidate `607a822fe230193ca7cabd2410c72deac0e330d7`, tree `e395847fe68ea76a6f067211a2a569423f16114c`. All 12 Linux cells (Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAudio/Gr-audio) succeeded, and the dedicated Ubuntu 24.04 ASan+UBSan job succeeded.
+
+Representative raw-log verification confirms that the fixed workflow did not merely produce green conclusions: Qt5/CMake 3.16.3 and Qt6 cells full-built Gqrx, required exactly three CTests and executed all three successfully. The sanitizer job built the actual `gqrx_tx_*` targets, discovered exactly three tests and executed 3/3 successfully; no sanitizer finding appeared in the inspected test output.
+
+Durable job/artifact IDs and SHA-256 digests are recorded in `evidence/session-002/qualification/run-47040154778/MANIFEST.md`. This qualifies the current foundation code for further software integration. It does not qualify any actual TX graph, PTT/RPC path or physical SDR behavior because those are not implemented/tested yet.
