@@ -34,3 +34,11 @@ Local verification applies only to dependency-free foundation code: optimized C+
 Source research refined #1467 into a source-proven configversion/demod migration defect plus a distinct programmatic audio-gain synchronization weakness. No Qt patch was committed without the full build gate. #1442 remains excluded as intended behavior.
 GNU Radio 3.8/3.10 API audit established stable audio::source, frequency_modulator_fc, hilbert_fc and converter APIs, and confirmed Gqrx's existing arbitrary-rate resamplers can be reused.
 Next target is a GNU Radio IQ transport bridge and receiver ownership refactor, but it must not be promoted as build-qualified until a real dependency-equipped runner builds the exact candidate.
+
+## Session 003 continuation — ownership, activity and scope pruning
+Production commits added after aa7c24a:
+- 570f94687def1ad85f04ee70c6a2acfcb84bc7e4 — requester ownership and idempotent PTT arbitration in the transition foundation.
+- 9ef48fc63b4caf0fdc9ce295becc36dd8b012077 — monotonic producer activity accounting for future source-starvation watchdogs.
+Both dependency-free changes passed optimized C++14, ASan+UBSan and TSan local tests. A shutdown-priority queue experiment was rejected after it deadlocked a draining consumer; no production commit was created from that experiment. The stale-data rule was moved to the IQ bridge boundary instead.
+Scope was pruned: #1467 is excluded because focused PR #1471 already covers the independently traced fix and it does not share the transport root cause. #1110 and #1070 are added only as lifecycle candidates, not promised closures. #890 is an exception-containment watch item.
+Remote protocol research verified current Hamlib T/t PTT semantics and normalized MICGAIN/RFPOWER levels. The final remote design must defer PTT replies until a transition result is known or explicitly define request-accepted semantics; it must never block the Qt UI thread on driver operations.
