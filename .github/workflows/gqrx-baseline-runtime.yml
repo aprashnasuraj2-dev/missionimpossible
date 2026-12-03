@@ -160,6 +160,8 @@ jobs:
           assert one("m",1)==["AM","10000"], one("m",1)
           assert one("L AF -12.5")==["RPRT 0"], one("L AF -12.5")
           assert one("l AF")==["-12.5"], one("l AF")
+          assert one("F 100000000")==["RPRT 0"], one("F 100000000")
+          assert one("f",2)==["100000000"], one("f",2)
           assert one("U RECORD 1")==["RPRT 0"], one("U RECORD 1")
           assert one("u RECORD")==["1"], one("u RECORD")
           assert one("U RECORD 0")==["RPRT 0"], one("U RECORD 0")
