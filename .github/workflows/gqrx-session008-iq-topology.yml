@@ -11,6 +11,10 @@ on:
       - "gqrx-1336/evidence/session-002/harness/build_driver.py"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

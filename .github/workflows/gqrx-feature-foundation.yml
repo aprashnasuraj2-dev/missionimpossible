@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CANDIDATE_SHA: 188ec651964d81e9e8afb61318218ba3223516fd
 
