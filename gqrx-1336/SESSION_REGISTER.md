@@ -205,3 +205,10 @@ Therefore `379eeac...` becomes the new fully software-qualified component candid
 ### Session 008 recorder-topology regression result
 
 The source-chain helper candidate `dbe0bf3423063d33f24dfeba5954f675caf2b249` passed both the live-descriptor regression and the new real-receiver IQ-topology runtime. The topology recording proved a 1 kHz fixture in the first window and 2 kHz fixture in the final window after A->B source switch and decimation 1->2->1, so the recorder follows the live producer rather than remaining attached to the old source. This closes the specific software topology defect discovered during TX handoff qualification; current later heads still require their own exact-head qualification.
+
+
+### Session 008 integrated TX final-candidate hardening checkpoint — 2026-12-03
+
+Current frozen production candidate is `4d80e4f10ed25027a42087d5e62bad4fcb2cf584`; management pin is `260fc86dcdf6d8984907e858df62e0aba3b11bb6`. A focused final audit closed microphone scheduler-cleanup lifetime, cleanup-pending reuse/attach, modulation validation, invalid-mode, and fault-shutdown RF-ordering defects. Exact run IDs and evidence status are recorded in `evidence/session-008/CURRENT_CANDIDATE_AUDIT.md`.
+
+All exact-head production and management qualification jobs are queued at this checkpoint. Therefore this candidate is NOT YET SOFTWARE-QUALIFIED. No hardware/RF or human-review claim is made. Code should remain frozen unless exact-head qualification or a concrete new audit finding requires a change.
