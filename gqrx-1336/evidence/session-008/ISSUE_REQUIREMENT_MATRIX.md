@@ -1,7 +1,7 @@
 # Live #1336 requirement-to-implementation matrix
 
 Live issue rechecked: 2026-12-03  
-Review candidate: `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`  
+Review candidate: `f898a9d1690302a21b0b198be671b4afafb2a2ca`  
 Upstream base: `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 
 Status vocabulary:
@@ -53,7 +53,7 @@ Consequently the review candidate does **not** invent unsupported telemetry and 
 
 The issue-level software surface is implemented, but the clean review candidate is not ready to claim completion until:
 
-1. exact SHA `9d54ce5232a75e854fbb569fa14b0c46b509b7cc` qualification finishes and raw logs are inspected;
+1. exact SHA `f898a9d1690302a21b0b198be671b4afafb2a2ca` qualification finishes and raw logs are inspected;
 2. any concrete failures are fixed and the clean candidate rebuilt/requalified;
 3. physical SDR behavior is measured honestly for supported hardware;
 4. a human reviewer demonstrates meaningful understanding and signs off before upstream/BountyHub submission.

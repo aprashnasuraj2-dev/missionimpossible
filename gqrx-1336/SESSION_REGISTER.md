@@ -209,25 +209,34 @@ The source-chain helper candidate `dbe0bf3423063d33f24dfeba5954f675caf2b249` pas
 
 ### Session 008 integrated TX final-candidate hardening checkpoint — 2026-12-03
 
-Current frozen production candidate is `838fe4ed40d5937937c88d32c31b9a3a3bd31a1d`; management pin is `260fc86dcdf6d8984907e858df62e0aba3b11bb6`. A focused final audit closed microphone scheduler-cleanup lifetime, cleanup-pending reuse/attach, modulation validation, invalid-mode, and fault-shutdown RF-ordering defects. Exact run IDs and evidence status are recorded in `evidence/session-008/CURRENT_CANDIDATE_AUDIT.md`.
+Current frozen production candidate is `2493dd3ca37c1681980f21e92581e1b861fda292`; management pin is `260fc86dcdf6d8984907e858df62e0aba3b11bb6`. A focused final audit closed microphone scheduler-cleanup lifetime, cleanup-pending reuse/attach, modulation validation, invalid-mode, and fault-shutdown RF-ordering defects. Exact run IDs and evidence status are recorded in `evidence/session-008/CURRENT_CANDIDATE_AUDIT.md`.
 
 All exact-head production and management qualification jobs are queued at this checkpoint. Therefore this candidate is NOT YET SOFTWARE-QUALIFIED. No hardware/RF or human-review claim is made. Code should remain frozen unless exact-head qualification or a concrete new audit finding requires a change.
 
 
 ### Session 008 squash-ready review surface
 
-The engineering branch remains preserved at `838fe4ed40d5937937c88d32c31b9a3a3bd31a1d`. A separate review branch `review/gqrx-1336-tx-support` was created at `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`, directly on upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Both commits have exact tree `35d0211c232d6f4da3ab8bdbd8f870bcd8266fb3`. This removes the 168-commit engineering-history burden from the prospective PR without rewriting evidence history. Exact-SHA qualification was repinned to the review commit; no earlier SHA is promoted as final evidence. See `evidence/session-008/SQUASH_PROVENANCE.md`.
+The engineering branch remains preserved at `2493dd3ca37c1681980f21e92581e1b861fda292`. A separate review branch `review/gqrx-1336-tx-support` was created at `f898a9d1690302a21b0b198be671b4afafb2a2ca`, directly on upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Both commits have exact tree `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`. This removes the 168-commit engineering-history burden from the prospective PR without rewriting evidence history. Exact-SHA qualification was repinned to the review commit; no earlier SHA is promoted as final evidence. See `evidence/session-008/SQUASH_PROVENANCE.md`.
 
 
 ### Session 008 review-candidate portability failure and replacement
 
 The first squash-ready review candidate `933832a7bb7fd6e901ea7389589141313bd30b51` failed four runtime qualification jobs before harness execution because `tests/tx_graph_session_test.cpp` included unavailable `gnuradio/blocks/vector_sink_c.h` on the Ubuntu 24.04 GNU Radio package. RX handoff, descriptor, IQ topology and stream runtime jobs all had the same compile failure; there was no second runtime failure signature.
 
-Engineering commit `838fe4ed40d5937937c88d32c31b9a3a3bd31a1d` changed that single include to portable `gnuradio/blocks/vector_sink.h`. New squash-ready review candidate `9d54ce5232a75e854fbb569fa14b0c46b509b7cc` is one commit directly on upstream and has exact tree `35d0211c232d6f4da3ab8bdbd8f870bcd8266fb3`, identical to the engineering head. Qualification pin `e78683998c8f4c1e12300032052807bcce5fc04f` targets the replacement candidate. See `evidence/session-008/SUPERSEDED_933832A_FAILURE.md`.
+Engineering commit `2493dd3ca37c1681980f21e92581e1b861fda292` changed that single include to portable `gnuradio/blocks/vector_sink.h`. New squash-ready review candidate `f898a9d1690302a21b0b198be671b4afafb2a2ca` is one commit directly on upstream and has exact tree `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`, identical to the engineering head. Qualification pin `13c49610c9e4932050d0f6ec3b8a3aa1d695ccd9` targets the replacement candidate. See `evidence/session-008/SUPERSEDED_933832A_FAILURE.md`.
 
 
 ### Session 008 DockRDS compile failure and replacement review candidate
 
 Candidate `8613ea502998c77d4e290c9ace6451e05cf08718` passed the previously failing GNU Radio header location but RX-handoff build then exposed a production C++ name-hiding error: `DockRDS::setEnabled()` hides inherited `QDockWidget::setEnabled(bool)`, so the two TX suspend/resume widget calls did not compile. The runtime harness never executed.
 
-Engineering commit `838fe4ed40d5937937c88d32c31b9a3a3bd31a1d` explicitly qualifies the two calls through `QDockWidget`. New one-commit review candidate `9d54ce5232a75e854fbb569fa14b0c46b509b7cc` has exact tree `35d0211c232d6f4da3ab8bdbd8f870bcd8266fb3` and parent `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Qualification pin `e78683998c8f4c1e12300032052807bcce5fc04f` targets this candidate. See `evidence/session-008/SUPERSEDED_8613EA_FAILURE.md`.
+Engineering commit `2493dd3ca37c1681980f21e92581e1b861fda292` explicitly qualifies the two calls through `QDockWidget`. New one-commit review candidate `f898a9d1690302a21b0b198be671b4afafb2a2ca` has exact tree `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb` and parent `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Qualification pin `13c49610c9e4932050d0f6ec3b8a3aa1d695ccd9` targets this candidate. See `evidence/session-008/SUPERSEDED_8613EA_FAILURE.md`.
+
+
+### Session 008 foundation/runtime stabilization and current review candidate
+
+After the DockRDS compile fix, exact candidate `9d54ce5232a75e854fbb569fa14b0c46b509b7cc` reached runtime qualification. RX handoff, live descriptor and IQ topology runs completed successfully, while stream handoff exposed a header-only WAV despite live pre/post UDP. Foundation qualification exposed three stale/over-strict test oracles plus a real reentrant `RemoteControl::stop_server()` socket-set mutation race causing intermittent segfaults.
+
+Engineering `76af3e6738ae975207cdb6acaf056de79a3c9402` moves socket ownership out of callback-visible containers before close, disconnects socket callbacks, emits owner loss once, and adds a direct regression. It also updates the state-machine, AM mic-gain and PFB epoch-isolation tests to measure their intended invariants. Exact `71970ea4...` sanitizer/Linux diagnostics then passed every corrected test except a second stale failed-start exception oracle. Engineering `2493dd3ca37c1681980f21e92581e1b861fda292` aligns that final oracle with `abort_tx`.
+
+Current squash-ready review candidate is `f898a9d1690302a21b0b198be671b4afafb2a2ca`, exact tree `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`, parent unchanged upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Qualification pin `13c49610c9e4932050d0f6ec3b8a3aa1d695ccd9` targets it. See `evidence/session-008/SUPERSEDED_9D54_71970_FINDINGS.md`.

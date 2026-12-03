@@ -18,7 +18,7 @@ Choose attenuation, power rating and instrument limits for the actual SDR and co
 
 For every device:
 
-- Gqrx candidate SHA: `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`;
+- Gqrx candidate SHA: `f898a9d1690302a21b0b198be671b4afafb2a2ca`;
 - SDR make/model and serial;
 - backend path (UHD / native HackRF / Soapy PlutoSDR);
 - firmware/FPGA version where applicable;

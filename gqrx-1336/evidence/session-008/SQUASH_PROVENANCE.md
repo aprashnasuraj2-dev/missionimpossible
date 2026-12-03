@@ -10,10 +10,10 @@ A separate review branch was therefore created without rewriting the engineering
 
 - Upstream base: `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 - Engineering branch: `feature/gqrx-1336-tx-lifecycle`
-- Engineering source SHA: `838fe4ed40d5937937c88d32c31b9a3a3bd31a1d`
+- Engineering source SHA: `2493dd3ca37c1681980f21e92581e1b861fda292`
 - Review branch: `review/gqrx-1336-tx-support`
-- Review candidate SHA: `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`
-- Shared tree SHA: `35d0211c232d6f4da3ab8bdbd8f870bcd8266fb3`
+- Review candidate SHA: `f898a9d1690302a21b0b198be671b4afafb2a2ca`
+- Shared tree SHA: `1c4ab451ea9756bfa6fc07b3252d2e39334e57cb`
 - Review candidate parent: `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 
 The engineering and review commit trees were fetched independently and compared exactly; both resolve to the same tree SHA. The review commit contains the complete final engineering tree as one coherent commit on upstream master.
@@ -22,17 +22,17 @@ The engineering and review commit trees were fetched independently and compared 
 
 Tree equality is provenance evidence only. It does **not** allow exact-SHA CI claims to be transferred automatically.
 
-The final upstream-review candidate must qualify on exact SHA `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`.
+The final upstream-review candidate must qualify on exact SHA `f898a9d1690302a21b0b198be671b4afafb2a2ca`.
 
 Current exact review-candidate workflows:
 
-- Production CI: `47082727260`
-- Production Build: `47082726984`
-- Foundation matrix + ASan/UBSan: `47082834693`
-- RX handoff runtime: `47082834595`
-- IQ topology runtime: `47082834737`
-- Receiver descriptor runtime: `47082834755`
-- WAV/UDP stream handoff runtime: `47082834624`
+- Production CI: `47086290846`
+- Production Build: `47086290859`
+- Foundation matrix + ASan/UBSan: `47086408049`
+- RX handoff runtime: `47086408067`
+- IQ topology runtime: `47086408298`
+- Receiver descriptor runtime: `47086408099`
+- WAV/UDP stream handoff runtime: `47086408187`
 
 At creation time these were queued. Do not mark the review candidate software-qualified until raw exact-head logs are inspected.
 

@@ -2,7 +2,7 @@
 
 > This checklist is a submission gate, not evidence that review has happened.
 
-Candidate under review: `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`
+Candidate under review: `f898a9d1690302a21b0b198be671b4afafb2a2ca`
 
 ## A. Understand the architecture
 
@@ -70,14 +70,14 @@ The human reviewer should inspect the diff and be able to explain, in their own 
 
 Do not check these boxes until the exact frozen candidate has real completed evidence:
 
-- [ ] Production CI `47082727260` inspected.
-- [ ] Production Build `47082726984` inspected.
-- [ ] Foundation matrix/sanitizer `47082834693` inspected.
-- [ ] RX handoff runtime `47082834595` inspected.
-- [ ] IQ topology runtime `47082834737` inspected.
-- [ ] Receiver descriptor runtime `47082834755` inspected.
-- [ ] WAV/UDP handoff runtime `47082834624` inspected.
-- [ ] Every applicable log proves exact SHA `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`.
+- [ ] Production CI `47086290846` inspected.
+- [ ] Production Build `47086290859` inspected.
+- [ ] Foundation matrix/sanitizer `47086408049` inspected.
+- [ ] RX handoff runtime `47086408067` inspected.
+- [ ] IQ topology runtime `47086408298` inspected.
+- [ ] Receiver descriptor runtime `47086408099` inspected.
+- [ ] WAV/UDP handoff runtime `47086408187` inspected.
+- [ ] Every applicable log proves exact SHA `f898a9d1690302a21b0b198be671b4afafb2a2ca`.
 - [ ] 11/11 CTests pass in every expected foundation cell.
 - [ ] ASan/UBSan logs contain no unexplained diagnostics.
 - [ ] Packaging/platform warnings are reported honestly rather than called “zero errors.”
