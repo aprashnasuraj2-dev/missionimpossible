@@ -90,3 +90,19 @@ The adapter requires three evidence layers:
 1. **Pure/fake transaction tests:** snapshot validation, exact restore order, readback mismatch, exception classification and unchanged-topology guards.
 2. **Real software source runtime:** repeat release/reacquire on the deterministic file source, including decimation 1 with IQ recording and decimation >=2, proving graph restart and no stale/duplicate source edge. This is software lifecycle evidence only.
 3. **Physical supported radios:** USRP/HackRF/Pluto exclusive ownership, same-device reacquisition, real settings preservation, T/R timing, driver queues and RF-off. This remains PENDING/UNVERIFIED until human hardware testing.
+
+
+## Descriptor-truth and cached-state counterexamples
+
+A source-code counterexample blocks using `input_devstr` as-is for PTT identity. `receiver::set_input_device()` assigns the requested string before source construction. If `osmosdr::source::make(device)` throws, the method creates Gqrx's dummy file source, reconnects it and then rethrows, but the member still names the failed requested device. Therefore the following state is possible without undefined behavior:
+
+- persisted/requested descriptor: TX-capable radio A;
+- `input_devstr`: still radio A;
+- live `src`: dummy file source;
+- caller was notified that source selection failed.
+
+If PTT later normalizes `input_devstr`, it could acquire radio A for TX even though RX no longer owns radio A. That violates the same-device ownership invariant. The minimal receiver correction is to update `input_devstr` only after successful real source construction and clear it whenever the dummy fallback becomes the live source. The persistent user setting remains owned by MainWindow/QSettings and is unaffected.
+
+A second counterexample exists for sample-rate truth. `receiver::set_input_rate()` catches a hardware setter failure or zero return and, for compatibility with historical/null-source behavior, assigns the requested value to `d_input_rate` so downstream DSP can continue. Consequently `d_input_rate` is not always proof of the actual hardware rate. PTT preflight must read `src->get_sample_rate()` and reject handoff when that actual rate materially disagrees with the software rate used by the retained RX graph. Reacquisition must likewise use verified readback before reconnecting the graph.
+
+For center frequency, `set_rf_freq()` stores the request and calls `set_center_freq()` without immediate readback, while `get_rf_freq()` refreshes from the source. Handoff snapshot therefore uses the source readback and treats it as the value to preserve.
