@@ -105,6 +105,14 @@ jobs:
 
           Xvfb :99 -screen 0 1280x800x24 >xvfb.log 2>&1 &
           XVFB_PID=$!
+          for i in $(seq 1 100); do
+            if xdotool getmouselocation --shell >/dev/null 2>&1; then
+              echo "X display ready"
+              break
+            fi
+            sleep 0.1
+          done
+          xdotool getmouselocation --shell | tee x-display.txt
 
           pulseaudio --start --exit-idle-time=-1
           for i in $(seq 1 50); do
@@ -145,10 +153,13 @@ jobs:
           def one(cmd, occurrence=0):
               return by[cmd][occurrence]
           assert one("U DSP 1")==["RPRT 0"], one("U DSP 1")
+          assert one("u DSP")==["1"], one("u DSP")
           assert one("F 100010000")==["RPRT 0"], one("F 100010000")
-          assert one("f")==["100000000"] or one("f")==["100010000"], one("f")
+          assert one("f",1)==["100010000"], one("f",1)
           assert one("M AM 10000")==["RPRT 0"], one("M AM 10000")
+          assert one("m",1)==["AM","10000"], one("m",1)
           assert one("L AF -12.5")==["RPRT 0"], one("L AF -12.5")
+          assert one("l AF")==["-12.5"], one("l AF")
           assert one("U RECORD 1")==["RPRT 0"], one("U RECORD 1")
           assert one("u RECORD")==["1"], one("u RECORD")
           assert one("U RECORD 0")==["RPRT 0"], one("U RECORD 0")
@@ -210,7 +221,7 @@ jobs:
           mkdir -p runtime-evidence
           cp -f provenance.txt configure.log build.log \
             fixture-generation.log fixture-sha256.txt \
-            pulse-info.txt pulse-module.txt pulse-default-sink.txt \
+            pulse-info.txt pulse-module.txt pulse-default-sink.txt x-display.txt \
             xvfb.log gqrx-runtime.log remote-probe.log remote-trace.json \
             wav-files.txt wav-sha256.txt wav-file-info.txt process-exit.txt \
             runtime-evidence/ 2>/dev/null || true
