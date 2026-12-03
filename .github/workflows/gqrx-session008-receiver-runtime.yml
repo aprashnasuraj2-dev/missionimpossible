@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/gqrx-session008-receiver-runtime.yml"
-      - "gqrx-1336/evidence/session-008/harness/**"
+      - "gqrx-1336/evidence/session-008/harness/receiver_descriptor_driver.cpp"
       - "gqrx-1336/evidence/session-002/fixtures/**"
       - "gqrx-1336/evidence/session-002/harness/build_driver.py"
   workflow_dispatch:

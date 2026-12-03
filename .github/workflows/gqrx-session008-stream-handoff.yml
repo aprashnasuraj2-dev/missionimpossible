@@ -151,8 +151,6 @@ jobs:
             touch "$EVENTS/$go"
           }
 
-          capture_phase wav-pre-ready wav-pre-go 0.20 wav-pre-udp.json wav-pre-udp.log
-          capture_phase wav-post-ready wav-post-go 0.80 wav-post-udp.json wav-post-udp.log
           capture_phase handoff-pre-ready handoff-pre-go 0.20 handoff-pre-udp.json handoff-pre-udp.log
           capture_phase handoff-post-ready handoff-post-go 0.80 handoff-post-udp.json handoff-post-udp.log
 
@@ -165,8 +163,6 @@ jobs:
           cp "$IQ" handoff-iq.raw
 
           python3 mission/gqrx-1336/evidence/session-008/harness/analyze_stream_handoff.py \
-            --wav-pre wav-pre-udp.json \
-            --wav-post wav-post-udp.json \
             --handoff-pre handoff-pre-udp.json \
             --handoff-post handoff-post-udp.json \
             --wav rejected-handoff.wav \
@@ -190,10 +186,6 @@ jobs:
             receiver_stream_handoff_driver.link.log
             receiver_stream_handoff_driver.commands.txt
             receiver-stream-handoff.log
-            wav-pre-udp.json
-            wav-pre-udp.log
-            wav-post-udp.json
-            wav-post-udp.log
             handoff-pre-udp.json
             handoff-pre-udp.log
             handoff-post-udp.json

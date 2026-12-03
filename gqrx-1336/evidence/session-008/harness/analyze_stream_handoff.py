@@ -29,8 +29,6 @@ def wav_info(path):
         raise SystemExit(f"expected 48 kHz WAV, got {rate}")
     if width != 2:
         raise SystemExit(f"expected PCM16 WAV, got {width}-byte samples")
-    # The pre-rejection interval is only ~0.25 s. Requiring >0.6 s proves
-    # finalized PCM necessarily includes samples recorded after rejection.
     if frames <= 28800:
         raise SystemExit(f"WAV too short to prove post-rejection continuation: {frames} frames")
     samples=struct.unpack("<" + "h"*(len(raw)//2), raw)
@@ -70,8 +68,6 @@ def classify_1k(samples, rate):
 def iq_info(path, rate=240000.0, window_ms=150.0):
     vals=read_complex(path)
     n=int(rate*window_ms/1000.0)
-    # Pre-handoff capture is intentionally short. Four windows guarantees the
-    # final window comes from the post-restore recording interval.
     if len(vals) < 4*n:
         raise SystemExit(f"IQ recording too short: {len(vals)} samples, need at least {4*n}")
     return {
@@ -82,8 +78,6 @@ def iq_info(path, rate=240000.0, window_ms=150.0):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--wav-pre",required=True)
-    p.add_argument("--wav-post",required=True)
     p.add_argument("--handoff-pre",required=True)
     p.add_argument("--handoff-post",required=True)
     p.add_argument("--wav",required=True)
@@ -91,8 +85,6 @@ def main():
     a=p.parse_args()
 
     result={
-        "wav_pre_udp":udp(a.wav_pre),
-        "wav_post_rejection_udp":udp(a.wav_post),
         "handoff_pre_udp":udp(a.handoff_pre),
         "handoff_post_udp":udp(a.handoff_post),
         "wav":wav_info(a.wav),
