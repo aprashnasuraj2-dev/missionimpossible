@@ -19,14 +19,14 @@ TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping me
 TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
 TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	PASS_SOFTWARE
 TX-04	Required	NFM	Deviation and occupied bandwidth measurements	PASS_SOFTWARE
-TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	PARTIAL
-TX-06	Required	Gain validation	Finite/range checks and clipping behavior	NOT_RUN
+TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	PASS_SOFTWARE
+TX-06	Required	Gain validation	Finite/range checks and clipping behavior	PASS_SOFTWARE
 TX-07	Required	Epoch isolation	Distinct audio fixtures, no stale sample replay in software	NOT_RUN
 DEV-01	Required	USRP via UHD	Exact selection, real sink build; conducted physical qualification separate	NOT_RUN
 DEV-02	Required	HackRF One	Exclusive ownership, real sink build, physical handoff checks	NOT_RUN
 DEV-03	Required	PlutoSDR	Backend identity and real sink build, conducted qualification	NOT_RUN
-DEV-04	Required	RX-only rejection	Unsupported selected radio never invokes any TX sink	PARTIAL
-DEV-05	Required	Multi-device identity	Ambiguous/missing/reordered device denied; no wrong-radio activation	PARTIAL
+DEV-04	Required	RX-only rejection	Unsupported selected radio never invokes any TX sink	PASS_SOFTWARE
+DEV-05	Required	Multi-device identity	Ambiguous/missing/reordered device denied; no wrong-radio activation	PASS_SOFTWARE
 DEV-06	Required	Capability enumeration	Unavailable backend/gain/telemetry represented honestly	NOT_RUN
 DEV-07	Required	Ownership release	No conflicting handles; source/sink destruction verified	NOT_RUN
 DEV-08	Required	Device disconnect	Safe cancellation/lockout; no false recovery report	NOT_RUN
