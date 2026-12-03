@@ -85,3 +85,16 @@ Exact candidate 305ff7dce3f5244abdfd0fa6e78b85e4c5063e76 passed all 12 Linux mat
 Run 47046958592 is retained as negative portability evidence: the first sink-boundary candidate failed on newer GNU Radio linkers with a DSO-missing-from-command-line error while Ubuntu 20.04 succeeded transitively. The explicit link dependency in 305ff7dce3f5244abdfd0fa6e78b85e4c5063e76 resolves that inconsistency.
 
 Software acceptance proven by the final run: pre-open rejection of RX-only/empty/mixed/index-only identities without a factory call; exact normalized descriptors for UHD/HackRF/Soapy Pluto; validation of actual returned rate/frequency/gain; required manual gain mode and finite ordered gain limits; rejection of invalid normalized gain/settings; and uncertain classification for any failure after hardware may have been touched. No physical radio was opened in these tests, so DEV-01/02/03/07/08 and all RF-off claims remain unqualified.
+
+
+## Session 007 TX frequency safety — run 47048271893
+
+Exact production candidate: `f5d7132644a5654b691e8bcfdaa1d9bd881588cb`. Run `47048271893` completed successfully in all twelve Linux Qt/audio matrix cells plus the Ubuntu 24.04 ASan+UBSan job. The sink-session fake-device tests require an advertised TX frequency range before tuning and reject a returned frequency outside the allowed tuning-step tolerance as an uncertain post-open state. Gain configuration is not reached after such a mismatch. This is software-only configuration evidence and does not validate any physical tuner.
+
+## Session 007 audio epoch isolation — runs 47048986290 and 47049444520
+
+Run `47048986290` tested `b29fad2a0cd8884b63e007250977287c2d020c09`. All twelve Linux matrix jobs succeeded, while sanitizer job `144055794957` failed because CTest discovered six tests but the sanitizer build list had not yet included the new `gqrx_tx_audio_epoch_test` target. This is retained as a qualification-infrastructure failure rather than hidden or misclassified as product success.
+
+The workflow and branch were then cleaned so only the unified bounded audio epoch implementation remained. Exact candidate `e911b5d5602117f04a90e25817d7771ffce95c5e` was qualified by run `47049444520`, which completed successfully in all twelve Linux matrix cells plus sanitizer. Sanitizer job `144057348319` built the epoch target, discovered exactly six CTests, passed 6/6, and the standalone epoch test reported `tx audio epoch tests: PASS`. No AddressSanitizer or UndefinedBehaviorSanitizer finding appears in the inspected excerpt.
+
+Software properties qualified by this run: bounded ring capacity with oldest-sample overflow policy, silence on accepting-state underflow, immutable release transition, rejection/counting of microphone samples arriving after release, preservation of already-captured payload, exact zero-tail emission, finite WORK_DONE completion, fresh epoch state with no old audio replay, and fresh DSP graph equivalence for the next epoch. Hardware/driver queues and physical RF timing are outside this proof.
