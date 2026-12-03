@@ -30,6 +30,7 @@ public:
     std::size_t size() const;
     std::size_t capacity() const;
     std::uint64_t dropped() const;
+    std::uint64_t total_pushed() const;
 
 private:
     std::shared_ptr<iq_transport_bridge_state> d_state;

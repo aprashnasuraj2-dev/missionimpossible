@@ -87,3 +87,14 @@ At 20 Msps, every extra 10 ms is ~1.53 MiB of IQ buffering. This is why capacity
 - ASan/UBSan and TSan on the actual block paths.
 - File/fixture producer test, then SoapyRemote reproduction for #1445.
 - Confirm no RX recording/FFT/demod regression.
+
+
+## Source activity / disconnect watchdog contract
+
+The bridge exposes a monotonic `total_pushed()` counter. A watchdog compares producer progress, not queue size: queue size can be zero while a healthy consumer drains promptly, and can be non-zero after a producer has died.
+
+No timeout is hard-coded in the bridge. A higher-level monitor supplies an observation interval and a backend-aware threshold derived from measured scheduler/device behavior. The watchdog is suspended during intentional PTT ownership transfer, device changes, shutdown and explicit source restart. Counter regression is treated as a new transport generation, not as liveness.
+
+On confirmed starvation the controller marks RX transport unhealthy, stops claiming healthy RX state, serializes recovery through the same ownership controller used by PTT, catches backend exceptions, clears the bridge generation before DSP restart, and reports reacquisition failure instead of retry-looping indefinitely.
+
+This creates an observable mechanism for #1110/#1070 qualification, but it is not a claimed fix until real disconnect behavior is reproduced and measured.

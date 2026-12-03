@@ -148,3 +148,8 @@ std::uint64_t iq_transport_bridge::dropped() const
 {
     return d_state->queue.dropped();
 }
+
+std::uint64_t iq_transport_bridge::total_pushed() const
+{
+    return d_state->queue.total_pushed();
+}
