@@ -2,7 +2,7 @@
 
 > **PRE-SUBMISSION DRAFT ONLY. DO NOT POST YET.**
 >
-> Candidate: `8613ea502998c77d4e290c9ace6451e05cf08718`
+> Candidate: `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`
 >
 > Current status: exact-head hosted qualification is queued, physical SDR validation is pending/unverified, and meaningful human review/sign-off is still required.
 
@@ -110,15 +110,15 @@ Remote PTT cannot arm TX by itself; it uses the same session arm and capability 
 
 The final posted PR must replace this section with exact observed evidence from the frozen candidate only.
 
-Required software evidence for candidate `8613ea502998c77d4e290c9ace6451e05cf08718`:
+Required software evidence for candidate `9d54ce5232a75e854fbb569fa14b0c46b509b7cc`:
 
-- production CI run `47081860699`;
-- production Build run `47081860630`;
-- strict 12-cell Linux audio-backend matrix + ASan/UBSan run `47081938824`;
-- RX handoff runtime `47081938806`;
-- IQ topology runtime `47081938968`;
-- live receiver descriptor runtime `47081938837`;
-- WAV/UDP handoff runtime `47081938879`.
+- production CI run `47082727260`;
+- production Build run `47082726984`;
+- strict 12-cell Linux audio-backend matrix + ASan/UBSan run `47082834693`;
+- RX handoff runtime `47082834595`;
+- IQ topology runtime `47082834737`;
+- live receiver descriptor runtime `47082834755`;
+- WAV/UDP handoff runtime `47082834624`.
 
 For every completed run, inspect raw logs rather than relying on the badge:
 
