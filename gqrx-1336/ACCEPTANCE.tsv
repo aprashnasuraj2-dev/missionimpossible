@@ -7,7 +7,7 @@ P0-05	Gate	Human contribution	Actual human design/implementation log and review	
 P1-01	Gate	Qt5 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-02	Gate	Qt6 baseline	Real configure/build/test logs	PASS_SOFTWARE
 P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	PASS_SOFTWARE
-P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	PARTIAL
+P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	PASS_SOFTWARE
 P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	PASS_SOFTWARE
 P1-06	Gate	Adjacent reproducers	Per-issue steps, actual outcome, root cause evidence	PARTIAL
 ARC-01	Gate	Lifecycle call graph	Ownership, locks, callback lifetime and cancellation map	PARTIAL
@@ -55,8 +55,8 @@ REG-02	Required	Recording/streaming	WAV, I/Q and UDP behavior; document during T
 REG-03	Required	RX-only paths	No additional hardware acquisition, regressions or UI controls	NOT_RUN
 ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	DEFERRED
 ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	DEFERRED
-ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	DEFERRED
-ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	DEFERRED
+ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	REPRODUCED_EXCLUDED
+ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	PARTIAL_EXCLUDED
 ISS-1442-01	Candidate	Remote frequency semantics	Distinguish tuning offset from intended center behavior	DEFERRED
 BUILD-01	Required	Portable candidate	Exact Qt/GNU Radio/platform matrix and failures/skips	PARTIAL
 SAN-01	Required	ASan/UBSan	Real TX path test logs; no unexplained findings	PARTIAL
