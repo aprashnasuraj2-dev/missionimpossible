@@ -1,4 +1,4 @@
-# Qualification protocol (planned; no results)
+# Qualification protocol and observed qualification results
 Evidence directory per session and candidate SHA; command lines, raw stdout/stderr, exit status, tool/driver versions, fixture SHA256, test seed, platform, test count and skipped reasons. Never overwrite evidence; hash manifest. All quantitative thresholds below are to be set from specifications/reference and human agreement BEFORE running candidate tests; not measured claims.
 
 | Test family | Oracle / evidence |
@@ -31,3 +31,22 @@ Session 002 adds `evidence/session-002/fixtures/generate_fixture.py`, `remote_pr
 - 2 kHz envelope: 3,840,000 bytes; SHA256 `cc1b1c90187cecced6ddb74eab07f7330a3e5d1f7538ca27402345107a303ad4`
 
 Observed fixture-only checks: `python3 -m py_compile generate_fixture.py remote_probe.py udp_capture.py` exit 0; generator exit 0. These are not Gqrx behavioral results. A real baseline run must still capture DSP on/off, frequency/mode/gain commands, WAV and IQ recording, UDP streaming, A→B→A source switching, Save As state preservation and clean shutdown. GUI-only actions remain unexecuted until a dependency-equipped GUI runner is available.
+
+
+## Session 002 exact-baseline runtime qualification — run 47038060823
+
+Hosted workflow `Gqrx pinned baseline runtime` ran against exact Gqrx commit `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`, tree `71e09e4cb27cc2e036c9f1c500dcd6db136aed86`, on Ubuntu 24.04.5 / GCC 13.3.0 / CMake 3.31.6 / GNU Radio 3.10.9 / gr-osmosdr 0.2.0.0 / Qt 6.4.2. Job `144019173659` completed successfully. Artifact `15686721605` has digest `sha256:f3806fbeb79b098e30c9150423d43d02b1d7508195b9d59183225c286dedf196`. Compact raw evidence is preserved under `evidence/session-002/runtime/run-47038060823/`.
+
+Observed software-only results:
+- exact pinned Gqrx configured and built successfully with PulseAudio; only the recorded CMake deprecation/developer-policy warnings occurred in configure output;
+- deterministic file-backed RX exercised DSP enable/disable, frequency/mode/audio-gain remote controls, IQ recording, WAV recording and clean process shutdown (`gqrx_exit=0`);
+- generated IQ recording SHA256 is `597b78a538e8918756e84fe4374c6c0b265b5359ac6e3312e1d505d03b5ae4a4`;
+- generated WAV SHA256 is `2456898b42413668189845afd8b363c277b464f847430662ca899082d1643bac`; file inspection reports PCM16 stereo 48 kHz;
+- source replacement A→B→A produced the expected 1 kHz → 2 kHz → 1 kHz FFT signatures. The wanted-bin peaks exceeded the opposite fixture's comparison bin by many orders of magnitude in all three captures;
+- UDP streaming produced 138 datagrams and 138240 payload bytes. The raw capture records 135 datagrams of 1024 bytes followed by three zero-length datagrams. The zero-length datagrams are an observed teardown detail, not interpreted as a correctness guarantee;
+- Save As from a current `configversion=4` profile preserved DSP=1, 100.010 MHz, USB/2700 and AF=-12.5 dB;
+- the exact #1467 trigger was separately exercised: a profile missing `configversion`, then live USB/2700 selection, then Save As. After Save As, DSP, frequency and AF gain remained stable but demodulation changed from USB/2700 to OFF/0. This reproduces #1467's demod-state defect on the pinned baseline.
+
+This run closes P1-04 only as `PASS_SOFTWARE`. It does not qualify physical SDR behavior, TX, device T/R latency, RF-off, stale hardware buffers or hardware identity. The upstream pinned tree still has no meaningful project CTest/QTest behavioral suite; zero upstream tests remains an explicit coverage gap, not a pass.
+
+Issue-admission consequence: #1467 is reproduced, but its missing-version configuration migration/reload root is independent of #1336 TX ownership and a focused PR #1471 already exists. It remains excluded from the combined TX PR. #1445 remains unqualified on a current real SoapyRemote/RSPdx path; #1442 remains intended remote-frequency semantics.
