@@ -107,13 +107,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ctest --test-dir build -N 2>&1 | tee test-inventory.log
-          if grep -Eq 'Total Tests: 0$' test-inventory.log; then
-            echo "NO_REGISTERED_TESTS=1" | tee test-result.txt
-          else
-            ctest --test-dir build --output-on-failure --no-tests=error 2>&1 | tee test-run.log
-            echo "TESTS_EXECUTED=1" | tee test-result.txt
+          (
+            cd build
+            ctest -N
+          ) 2>&1 | tee test-inventory.log
+          if grep -Eq 'Total Tests: 0      - name: Validate metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          desktop-file-validate gqrx/dk.gqrx.gqrx.desktop
+          if [ "${{ matrix.image }}" = "ubuntu:24.04" ]; then
+            appstreamcli validate --no-net gqrx/dk.gqrx.gqrx.appdata.xml
           fi
+      - name: Package evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          cp -f target-ref.txt provenance.txt configure.log build.log test-inventory.log test-result.txt evidence/ 2>/dev/null || true
+          cp -f test-run.log evidence/ 2>/dev/null || true
+          sha256sum evidence/* > evidence/SHA256SUMS 2>/dev/null || true
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gqrx-qualification-${{ matrix.backend }}-${{ github.run_id }}-${{ strategy.job-index }}
+          path: evidence
+          if-no-files-found: error
+ test-inventory.log; then
+            echo "ERROR: candidate registered zero tests" | tee test-result.txt
+            exit 1
+          fi
+          (
+            cd build
+            ctest --output-on-failure
+          ) 2>&1 | tee test-run.log
+          echo "TESTS_EXECUTED=1" | tee test-result.txt
       - name: Validate metadata
         shell: bash
         run: |
