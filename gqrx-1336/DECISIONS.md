@@ -38,3 +38,12 @@ D031 Shared tx_settings validates finite frequency/rates, normalized MICGAIN/TX 
 D032 Supersede D011 for #1445 scope: defer #1445 from the combined TX PR until a fresh Gqrx reproduction on the current SoapyRemote stack demonstrates a remaining Gqrx-owned failure and common root cause. Historical architectural overlap alone is insufficient to claim closure after merged SoapyRemote fixes #112/#113.
 
 D033 Clarify/supersede D028 representation: stable device identity and osmosdr sink-construction arguments are distinct objects. The stable key must exclude reorder-prone enumeration indices and cosmetic settings. The construction descriptor must still contain an explicit backend marker (uhd/hackrf/soapy) plus the stable locator so gr-osmosdr cannot enter its no-device fallback path. In particular, a Pluto identity string of only driver=plutosdr,uri/hostname=... is NOT safe to pass directly to osmosdr::sink::make because gr-osmosdr 0.2.0 recognizes the Soapy backend by presence of the 'soapy' key.
+
+
+D034 Exact pinned baseline runtime is now software-qualified by hosted run 47038060823: file-backed RX, remote state, IQ/WAV recording, UDP, A→B→A source replacement/FFT, Save As controls and clean shutdown all executed successfully. This is software evidence only and does not relax any physical SDR gate.
+
+D035 #1467 is directly reproduced on the pinned baseline when the actual legacy trigger is present: missing configversion + live USB/2700 + Save As changes demodulation to OFF/0. A configversion=4 control preserves state. Keep #1467 excluded from the combined TX PR because its root is configuration migration/reload, not TX ownership/transport, and focused PR #1471 already exists.
+
+D036 Do not require RX source-transport isolation for the #1336 production path without new evidence. Current pinned RX survives deterministic A→B→A source replacement, and #1445 is not reproduced on a current SoapyRemote stack. The bounded queue/source-isolation foundation is therefore removable from the final TX diff if actual TX integration does not need it. Historical architecture overlap is not sufficient reason to retain dead complexity.
+
+D037 The preferred #1336 half-duplex direction remains an explicit separate TX flowgraph plus release/reacquire of the selected RX device, with one serialized ownership controller. contest-sdr supports this as historical architecture evidence, but its fixed 50 ms sleeps and per-device padding values are not qualified Gqrx constants and must not be copied as universal policy.
