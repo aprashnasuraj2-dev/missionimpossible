@@ -62,3 +62,15 @@ TX off by default; controls hidden/disabled for unsupported or administratively 
 - Successful osmosdr sink construction does not prove it selected the intended radio unless stable identity is verified.
 - A bounded queue can still add latency up to its bound; capacity must be measured and justified.
 - Successful base CI does not qualify candidate runtime behavior.
+
+## TX modulation graph direction
+
+Audio input is 48 kHz mono from `gr::audio::source`, with normalized microphone gain and explicit 300-3000 Hz voice conditioning before modulation. The final graph must use APIs common to GNU Radio 3.8 and 3.10.
+
+AM: conditioned audio is limited to [-1,1]; the initial envelope target is `(1 + 0.5 * audio) / 1.5`; convert to complex baseband with zero Q, then complex-resample to the sink rate. Candidate acceptance: modulation depth 0.50 +/- 0.01 for a deterministic 1 kHz full-scale tone, complex peak <=1.001, and upper/lower AM sideband powers within 0.2 dB after transient removal.
+
+USB/LSB: use a 257-tap Hamming `gr::filter::hilbert_fc` at 48 kHz. USB uses the analytic orientation verified by measured tone polarity; LSB uses conjugation/sign reversal rather than a second independent filter. Independent reproduction of GNU Radio firdes Hilbert math predicts 47.846621 dB worst image rejection over 300-3000 Hz, so the predeclared candidate floor is >=40 dB opposite-sideband rejection at 300, 1000 and 3000 Hz and >=40 dB residual-carrier suppression. If actual polarity differs, fix orientation rather than weakening the metric.
+
+NFM: voice conditioning and limiting, then 75 us pre-emphasis compatible with GNU Radio historical nbfm_tx and Gqrx receiver defaults. `frequency_modulator_fc` sensitivity is `2*pi*5000/quad_rate`. Candidate acceptance: 1 kHz tone at 0.5 normalized level produces 2500 Hz peak deviation within +/-1%, complex magnitude ripple <=0.1%, and 99% occupied bandwidth is measured and reported. The initial software compatibility guard is <=20 kHz for 5 kHz maximum deviation and 3 kHz voice bandwidth; this is not a regulatory emission-mask claim.
+
+All modes use deterministic vector/file sources in tests, reject invalid rate/gain/mode before any RF-capable sink starts, and do not rely on microphone or physical hardware for DSP correctness tests.

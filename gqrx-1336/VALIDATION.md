@@ -15,3 +15,11 @@ Evidence directory per session and candidate SHA; command lines, raw stdout/stde
 | Physical | qualified human, conducted/shielded setup only, no OTA. USRP, HackRF One, PlutoSDR; device/firmware/driver versions, appropriate load/attenuation/filter, capture instrument and calibration, actual RF-off and identity, latency/drop/replay, spectral checks and uncertainty |
 
 Counterexamples: successful sink construction may select wrong radio; successful stop may leave driver/RF state uncertain; no tests discovered is not green; passing mock tests cannot qualify physical transition; a crash gone after graph change does not establish root cause without baseline reproduction. Release gate requires exact candidate evidence; any change affecting a passed test invalidates affected evidence.
+
+## Predetermined modulation acceptance thresholds
+
+These thresholds were fixed before GNU Radio TX implementation:
+- AM: depth 0.50 +/-0.01 on a deterministic full-scale 1 kHz tone; peak magnitude <=1.001; upper/lower sideband imbalance <=0.2 dB.
+- USB/LSB: >=40 dB opposite-sideband suppression at 300, 1000 and 3000 Hz after transient removal; >=40 dB residual-carrier suppression. A 257-tap Hamming Hilbert design was selected because the independent filter model predicts 47.846621 dB worst-case image rejection across 300-3000 Hz; 129 taps predicts only 16.339571 dB and is rejected.
+- NFM: 0.5-level 1 kHz tone with 5 kHz full-scale setting gives 2.5 kHz peak deviation +/-1%; magnitude ripple <=0.1%; 99% occupied bandwidth measured and reported, with <=20 kHz initial software compatibility guard.
+- Any miss is FAIL until implementation/design is corrected. A threshold is not relaxed after seeing candidate results without a new independently justified design decision.
