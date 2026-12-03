@@ -80,6 +80,14 @@ jobs:
           test "$(stat -c %s "$RUNNER_TEMP/gqrx-fixture/am_2khz.cf32")" = "3840000"
           grep -F "285bdb2e258429487ea5c2e85afbfc30ad73ef050bbeed522b7c3a6f4960cc0a" fixture-sha256.txt
           grep -F "cc1b1c90187cecced6ddb74eab07f7330a3e5d1f7538ca27402345107a303ad4" fixture-sha256.txt
+          python3 - "$RUNNER_TEMP/gqrx-fixture/baseline-a.conf" <<'PY'
+          import pathlib, sys
+          lines=pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          device=next(line for line in lines if line.startswith("device="))
+          assert device.startswith('device="file='), device
+          assert ',rate=240000,freq=100000000,repeat=true,throttle=true"' in device, device
+          print("single-string gr-osmosdr descriptor: PASS")
+          PY
 
       - name: Exercise real baseline RX, remote control and WAV recording
         shell: bash
@@ -154,6 +162,12 @@ jobs:
               return by[cmd][occurrence]
           assert one("U DSP 1")==["RPRT 0"], one("U DSP 1")
           assert one("u DSP")==["1"], one("u DSP")
+          assert one("U IQRECORD 1")==["RPRT 0"], one("U IQRECORD 1")
+          assert one("u IQRECORD")==["1"], one("u IQRECORD")
+          assert one("U IQRECORD 0")==["RPRT 0"], one("U IQRECORD 0")
+          assert one("u IQRECORD",1)==["0"], one("u IQRECORD",1)
+          strength=float(one("l STRENGTH")[0])
+          assert strength == strength and abs(strength) < 10000, strength
           assert one("F 100010000")==["RPRT 0"], one("F 100010000")
           assert one("f",1)==["100010000"], one("f",1)
           assert one("M AM 10000")==["RPRT 0"], one("M AM 10000")
@@ -171,6 +185,37 @@ jobs:
           assert one("U DSP 0")==["RPRT 0"], one("U DSP 0")
           assert one("u DSP",1)==["0"], one("u DSP",1)
           print("remote state assertions: PASS")
+          PY
+
+          test -d "$RUNNER_TEMP/gqrx-fixture/iq-recordings"
+          mapfile -t iqfiles < <(find "$RUNNER_TEMP/gqrx-fixture/iq-recordings" -type f -name '*.raw' -size +8c -print)
+          test "${#iqfiles[@]}" -ge 1
+          printf '%s\n' "${iqfiles[@]}" | tee iq-files.txt
+          sha256sum "${iqfiles[@]}" | tee iq-sha256.txt
+          python3 - "${iqfiles[0]}" <<'PY'
+          import cmath, math, struct, sys
+          path=sys.argv[1]
+          raw=open(path,"rb").read()
+          assert len(raw) % 8 == 0 and len(raw) >= 24000*8, len(raw)
+          pairs=struct.iter_unpack("<ff",raw)
+          samples=[]
+          max_imag=0.0
+          for i,(re,im) in enumerate(pairs):
+              assert math.isfinite(re) and math.isfinite(im)
+              max_imag=max(max_imag,abs(im))
+              if i < 24000:
+                  samples.append(complex(re,im))
+          assert len(samples)==24000, len(samples)
+          mean=sum(z.real for z in samples)/len(samples)
+          assert 0.50 < mean < 0.60, mean
+          assert max_imag < 1e-6, max_imag
+          rate=240000.0
+          tone=1000.0
+          coef=sum(z*cmath.exp(-2j*math.pi*tone*i/rate) for i,z in enumerate(samples))/len(samples)
+          mag=abs(coef)
+          print(f"iq bytes={len(raw)} mean_real={mean:.9f} max_imag={max_imag:.3g} tone_1khz_mag={mag:.9f}")
+          assert 0.14 < mag < 0.16, mag
+          print("raw IQ content assertions: PASS")
           PY
 
           test -d "$RUNNER_TEMP/gqrx-fixture/recordings"
@@ -227,9 +272,12 @@ jobs:
             fixture-generation.log fixture-sha256.txt \
             pulse-info.txt pulse-module.txt pulse-default-sink.txt x-display.txt \
             xvfb.log gqrx-runtime.log remote-probe.log remote-trace.json \
+            iq-files.txt iq-sha256.txt \
             wav-files.txt wav-sha256.txt wav-file-info.txt process-exit.txt \
             runtime-evidence/ 2>/dev/null || true
           cp -f "$RUNNER_TEMP/gqrx-fixture"/baseline-*.conf runtime-evidence/ 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/gqrx-fixture"/iq-recordings/*.raw runtime-evidence/ 2>/dev/null || true
+          cp -f "$RUNNER_TEMP/gqrx-fixture"/recordings/*.wav runtime-evidence/ 2>/dev/null || true
           sha256sum runtime-evidence/* >runtime-evidence/SHA256SUMS 2>/dev/null || true
 
       - name: Upload raw runtime evidence
