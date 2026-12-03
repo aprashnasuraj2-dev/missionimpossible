@@ -110,3 +110,19 @@ The TX side has a dangerous convenience fallback that must remain unreachable. `
 Gqrx discovery gives us a better input than labels. `CIoConfig` calls `osmosdr::device::find()`, removes only the presentation `label`, serializes the remaining key/value address and stores that string as `input/device`. UHD discovery includes UHD's returned device address and label; HackRF's backend resolves selectors longer than one character as serial suffixes; Soapy enumeration exports the driver's kwargs and adds a volatile `soapy=<index>`. For supported Soapy Pluto devices, normalization must discard the volatile index value while retaining stable driver plus URI/hostname/serial selectors.
 
 Descriptor qualification must consider the entire known source-backend namespace. A string that combines `rtl` or another RX-only marker with `hackrf`, `uhd` or `soapy` is not a trustworthy statement that RX and TX refer to one physical device and is therefore denied.
+
+
+## RX hardware-state snapshot for transactional PTT handback
+
+Pinned `receiver` keeps only part of the device-facing state in members. The underlying `osmosdr::source` API supplies the missing getters needed for a same-device handback: sample rate, center frequency, frequency correction, gain mode, named gain values, current antenna and analog bandwidth.
+
+A TX-specific release/reacquire path must therefore snapshot hardware state immediately before source reset. The intended restore order is:
+1. construct the exact saved RX descriptor while the source edge is detached;
+2. restore sample rate first; `receiver::set_input_rate()` is usable while detached because it operates on `src` and the downstream rate-dependent blocks, not on the source edge;
+3. restore frequency correction and RF center frequency;
+4. restore gain state: if manual gain was active, replay named gain stages and keep manual mode; if AGC was active, restore AGC rather than replaying instantaneous automatic gain readings as manual settings;
+5. restore antenna and analog bandwidth where represented by the source API;
+6. reconnect the source to the existing downstream chain;
+7. restart the graph only if it was running before PTT.
+
+Failure to construct the source or to restore a required state is not equivalent to ordinary user device-switch fallback. The TX handback must report failure/uncertain ownership to the transition controller and enter FAULT; it must not substitute Gqrx's dummy file source and call RX restored. Software DSP state (decimation, DC/IQ correction, demodulator, recording/UDP topology) remains in the existing receiver graph and should survive the detached interval, but that preservation still requires deterministic PTT tests once the lifecycle adapter exists.
