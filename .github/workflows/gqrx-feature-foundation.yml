@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: b29fad2a0cd8884b63e007250977287c2d020c09
+  CANDIDATE_SHA: e911b5d5602117f04a90e25817d7771ffce95c5e
 
 jobs:
   linux-matrix:
@@ -108,6 +108,7 @@ jobs:
             ctest --output-on-failure 2>&1 | tee ../ctest.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics.log
+            ./tests/gqrx_tx_audio_epoch_test 2>&1 | tee ../tx-audio-epoch.log
           )
 
       - name: Validate package metadata
@@ -131,6 +132,7 @@ jobs:
             ctest.log
             tx-modulator-metrics.log
             tx-rate-metrics.log
+            tx-audio-epoch.log
           if-no-files-found: error
           retention-days: 90
 
@@ -185,7 +187,8 @@ jobs:
             gqrx_tx_dsp_reference_test \
             gqrx_tx_settings_test \
             gqrx_tx_modulator_test \
-            gqrx_tx_baseband_test 2>&1 | tee build-san.log
+            gqrx_tx_baseband_test \
+            gqrx_tx_audio_epoch_test 2>&1 | tee build-san.log
 
       - name: Run foundation tests under sanitizers
         shell: bash
@@ -201,6 +204,7 @@ jobs:
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics-san.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics-san.log
+            ./tests/gqrx_tx_audio_epoch_test 2>&1 | tee ../tx-audio-epoch-san.log
           )
 
       - name: Upload sanitizer evidence
@@ -214,5 +218,6 @@ jobs:
             ctest-san.log
             tx-modulator-metrics-san.log
             tx-rate-metrics-san.log
+            tx-audio-epoch-san.log
           if-no-files-found: error
           retention-days: 90
