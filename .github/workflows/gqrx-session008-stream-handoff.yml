@@ -1,0 +1,187 @@
+name: Gqrx Session 008 WAV UDP handoff runtime
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gqrx-session008-stream-handoff.yml"
+      - "gqrx-1336/evidence/session-008/harness/receiver_stream_handoff_driver.cpp"
+      - "gqrx-1336/evidence/session-008/harness/analyze_stream_handoff.py"
+      - "gqrx-1336/evidence/session-002/fixtures/**"
+      - "gqrx-1336/evidence/session-002/harness/build_driver.py"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stream-handoff-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CANDIDATE_SHA: 8d37662091ee65834c70923ec811a58acf27bc9a
+    steps:
+      - name: Checkout mission repository
+        uses: actions/checkout@v7
+        with:
+          path: mission
+
+      - name: Checkout exact Gqrx candidate
+        uses: actions/checkout@v7
+        with:
+          repository: aprashnasuraj2-dev/gqrx
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: gqrx
+          fetch-depth: 0
+
+      - name: Install genuine build and runtime dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            cmake make pkg-config g++ \
+            libboost-dev libpulse-dev pulseaudio pulseaudio-utils \
+            libsndfile1-dev liblog4cpp5-dev liborc-0.4-dev \
+            gnuradio-dev gr-osmosdr \
+            qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev \
+            python3 file
+
+      - name: Record provenance
+        run: |
+          set -euo pipefail
+          {
+            date -u
+            cat /etc/os-release
+            printf 'candidate='; git -C gqrx rev-parse HEAD
+            printf 'tree='; git -C gqrx rev-parse 'HEAD^{tree}'
+            cmake --version
+            c++ --version
+            pkg-config --modversion gnuradio-runtime || true
+            pkg-config --modversion gnuradio-osmosdr || true
+            qmake6 --version || true
+          } | tee provenance.txt
+          test "$(git -C gqrx rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test -z "$(git -C gqrx status --porcelain)"
+
+      - name: Build exact candidate
+        run: |
+          set -euo pipefail
+          cmake -S gqrx -B build \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio 2>&1 | tee configure.log
+          cmake --build build --parallel 4 2>&1 | tee build.log
+          test -x build/src/gqrx
+
+      - name: Generate deterministic fixture
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gqrx-fixture"
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/generate_fixture.py \
+            --out "$RUNNER_TEMP/gqrx-fixture" --seconds 2.0 | tee fixture-generation.log
+
+      - name: Start isolated PulseAudio sink
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          pulseaudio --start
+          for i in $(seq 1 50); do
+            if pactl info >pulse-info.txt 2>&1; then break; fi
+            sleep .1
+          done
+          pactl load-module module-null-sink sink_name=gqrx_session8_stream \
+            sink_properties=device.description=GqrxSession8Stream | tee pulse-module.txt
+          pactl set-default-sink gqrx_session8_stream
+          test "$(pactl get-default-sink)" = "gqrx_session8_stream"
+
+      - name: Build real receiver stream handoff driver
+        run: |
+          set -euo pipefail
+          python3 mission/gqrx-1336/evidence/session-002/harness/build_driver.py \
+            --build build \
+            --source mission/gqrx-1336/evidence/session-008/harness/receiver_stream_handoff_driver.cpp \
+            --output "$PWD/receiver_stream_handoff_driver"
+
+      - name: Exercise WAV and UDP continuity across handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVENTS="$RUNNER_TEMP/gqrx-fixture/stream-events"
+          WAV="$RUNNER_TEMP/gqrx-fixture/handoff.wav"
+          mkdir -p "$EVENTS"
+
+          "$PWD/receiver_stream_handoff_driver" \
+            "$RUNNER_TEMP/gqrx-fixture/am_1khz.cf32" \
+            "$WAV" 7366 "$EVENTS" \
+            >receiver-stream-handoff.log 2>&1 &
+          DRIVER_PID=$!
+
+          wait_file() {
+            local f="$1"
+            for i in $(seq 1 300); do
+              [ -f "$f" ] && return 0
+              if ! kill -0 "$DRIVER_PID" 2>/dev/null; then
+                cat receiver-stream-handoff.log
+                return 1
+              fi
+              sleep .1
+            done
+            return 1
+          }
+
+          wait_file "$EVENTS/pre-ready"
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
+            --port 7366 --seconds 0.8 --out pre-udp.json >pre-udp.log 2>&1 &
+          PRE_PID=$!
+          sleep .05
+          touch "$EVENTS/pre-go"
+          wait "$PRE_PID"
+
+          wait_file "$EVENTS/post-ready"
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
+            --port 7366 --seconds 0.8 --out post-udp.json >post-udp.log 2>&1 &
+          POST_PID=$!
+          sleep .05
+          touch "$EVENTS/post-go"
+          wait "$POST_PID"
+
+          wait "$DRIVER_PID"
+          grep -F "receiver WAV+UDP handoff runtime: PASS" receiver-stream-handoff.log
+          test -s "$WAV"
+          cp "$WAV" handoff.wav
+
+          python3 mission/gqrx-1336/evidence/session-008/harness/analyze_stream_handoff.py \
+            --pre pre-udp.json --post post-udp.json --wav handoff.wav \
+            2>&1 | tee stream-handoff-analysis.log
+          grep -F "WAV and UDP resumed after RX handoff: PASS" stream-handoff-analysis.log
+
+      - name: Package raw evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gqrx-session008-stream-handoff
+          path: |
+            provenance.txt
+            configure.log
+            build.log
+            fixture-generation.log
+            pulse-info.txt
+            pulse-module.txt
+            receiver_stream_handoff_driver.compile.log
+            receiver_stream_handoff_driver.link.log
+            receiver_stream_handoff_driver.commands.txt
+            receiver-stream-handoff.log
+            pre-udp.json
+            pre-udp.log
+            post-udp.json
+            post-udp.log
+            handoff.wav
+            stream-handoff-analysis.log
+          if-no-files-found: warn
