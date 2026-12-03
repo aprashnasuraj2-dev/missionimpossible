@@ -67,9 +67,13 @@ int main(int argc, char **argv)
             return 2;
         if (rx.set_rf_freq(100000000.0) != receiver::STATUS_OK)
             return 3;
-        if (rx.set_demod(receiver::RX_DEMOD_AM, true) != receiver::STATUS_OK)
+        // Use the recorder mode already proven by the pinned baseline
+        // runtime. The fixture has a 1 kHz AM sideband, so a positive SSB
+        // passband provides deterministic audio while keeping this test
+        // focused on WAV/UDP continuity across source ownership handoff.
+        if (rx.set_demod(receiver::RX_DEMOD_SSB, true) != receiver::STATUS_OK)
             return 4;
-        if (rx.set_filter(-5000.0, 5000.0,
+        if (rx.set_filter(300.0, 3000.0,
                           receiver::FILTER_SHAPE_NORMAL) != receiver::STATUS_OK)
             return 5;
         rx.set_af_gain(-12.5f);
