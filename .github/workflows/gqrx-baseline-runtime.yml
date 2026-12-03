@@ -253,11 +253,15 @@ jobs:
           # window and require the application to run its normal close path.
           xdotool key --window "$WINDOW_ID" --clearmodifiers ctrl+q
 
-          set +e
           for i in $(seq 1 100); do
             if ! kill -0 "$GQRX_PID" 2>/dev/null; then break; fi
             sleep .1
           done
+          if kill -0 "$GQRX_PID" 2>/dev/null; then
+            echo "ERROR: Gqrx did not exit within 10 seconds after Ctrl+Q" | tee process-exit.txt
+            exit 1
+          fi
+          set +e
           wait "$GQRX_PID"
           GQRX_EXIT=$?
           set -e
