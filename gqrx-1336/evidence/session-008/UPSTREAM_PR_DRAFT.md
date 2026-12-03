@@ -153,6 +153,7 @@ Before claiming real-device readiness, a qualified human should perform conducte
 - Hardware/driver/USB buffering is outside the deterministic software drain contract.
 - No universal device-specific settling/padding constant is assumed.
 - TX gain is a normalized mapping into the device-reported hardware gain range; it is not calibrated RF power.
+- The generic gr-osmosdr `sink` API used by this implementation exposes gain/rate/frequency/antenna/bandwidth controls but no portable TX power, ALC, or SWR telemetry readback. Those conditional GUI telemetry fields are therefore not fabricated; backend-specific telemetry would require a separately designed abstraction and qualification.
 - Supported identity policy is intentionally narrower than all gr-osmosdr transmit-capable devices.
 - Sticky ownership fault requires restart rather than guessing hardware state.
 - Physical emission quality, harmonic suppression and external RF-chain requirements are not established by software tests.
