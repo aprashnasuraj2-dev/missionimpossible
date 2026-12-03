@@ -4,10 +4,10 @@
 
 - Production repository: `aprashnasuraj2-dev/gqrx`
 - Engineering branch: `feature/gqrx-1336-tx-lifecycle`
-- Engineering source SHA: `4d80e4f10ed25027a42087d5e62bad4fcb2cf584`
+- Engineering source SHA: `f82eca6ab06fcf4c69632767f49c62113727c402`
 - Review branch: `review/gqrx-1336-tx-support`
-- Squash-ready review candidate: `933832a7bb7fd6e901ea7389589141313bd30b51`
-- Exact tree shared by engineering and review candidates: `443c5cc9cd5fa70c3a5901858a5cc5ddf3e98de0`
+- Squash-ready review candidate: `8613ea502998c77d4e290c9ace6451e05cf08718`
+- Exact tree shared by engineering and review candidates: `86e1e125c01e884d115887745a3900a6c14ddede`
 - Review candidate parent: upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`
 - Upstream `gqrx-sdr/gqrx` master rechecked unchanged at `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`.
 - Original fully software-qualified Session-008 foundation: `379eeac99f4d815b2f49b1ade767048f727a7da3`.
@@ -24,7 +24,7 @@ The live branch advanced concurrently from `5bc124dc...` through bounded pre-rol
 3. `05fa4fba0c768091ae5a6c6120de774491756f6a` — align `tx_modulator` construction with mode-specific `tx_settings` validation so irrelevant AM/NFM controls cannot turn successful preflight into a deterministic post-acquisition graph failure.
 4. `9bd9f8f6387b436912e73e23f744e1156ced707f` — terminal shutdown now attempts TX graph abort/sink release before potentially blocking microphone teardown. The terminal cleanup intentionally does not claim RX recovery or rewrite transition ownership.
 5. `0b239e457b4be4538999bc8a0fa373902484061d` — reject out-of-range `tx_modulation` enum values at construction.
-6. `933832a7bb7fd6e901ea7389589141313bd30b51` — cleanup-pending microphone capture also rejects new epoch attachment, making `running()`, reuse, and attachment semantics consistent.
+6. `8613ea502998c77d4e290c9ace6451e05cf08718` — cleanup-pending microphone capture also rejects new epoch attachment, making `running()`, reuse, and attachment semantics consistent.
 
 ## Static audit results
 
@@ -56,18 +56,18 @@ UNVERIFIED / HARDWARE-DEPENDENT:
 
 ## Exact-head qualification pending
 
-Review-branch production workflows for `933832a7bb7fd6e901ea7389589141313bd30b51`:
+Review-branch production workflows for `8613ea502998c77d4e290c9ace6451e05cf08718`:
 
-- CI: run `47079702630` — QUEUED at last observation.
-- Build: run `47079702588` — QUEUED at last observation.
+- CI: run `47081860699` — QUEUED at last observation.
+- Build: run `47081860630` — QUEUED at last observation.
 
-Management qualification workflows pinned by management commit `3afba27463e93c531e3c9d632a7dd1d0e69f93e5`:
+Management qualification workflows pinned by management commit `baf24921dfda573e04c29f12fce20632030b522a`:
 
-- Foundation matrix + ASan/UBSan: `47079817951` — QUEUED.
-- RX handoff runtime: `47079817899` — QUEUED.
-- IQ topology runtime: `47079818051` — QUEUED.
-- Receiver descriptor runtime: `47079818054` — QUEUED.
-- WAV/UDP stream handoff runtime: `47079817922` — QUEUED.
+- Foundation matrix + ASan/UBSan: `47081938824` — QUEUED.
+- RX handoff runtime: `47081938806` — QUEUED.
+- IQ topology runtime: `47081938968` — QUEUED.
+- Receiver descriptor runtime: `47081938837` — QUEUED.
+- WAV/UDP stream handoff runtime: `47081938879` — QUEUED.
 
 No current-head pass claim is permitted until the raw logs are inspected for exact SHA, 11-test inventory/pass count, sanitizer diagnostics, runtime PASS markers, and platform build warnings.
 
@@ -80,4 +80,4 @@ Do not open an upstream PR, BountyHub submission, issue comment, or maintainer c
 
 ## Squash provenance
 
-The review candidate is a new commit directly on the unchanged upstream base, but its Git tree is byte-for-byte identical to engineering SHA `4d80e4f10ed25027a42087d5e62bad4fcb2cf584`. The engineering branch is preserved and was not rewritten. Because the review commit has a different SHA, exact-head qualification is still mandatory and earlier engineering-head results are not promoted as final-candidate evidence.
+The review candidate is a new commit directly on the unchanged upstream base, but its Git tree is byte-for-byte identical to engineering SHA `f82eca6ab06fcf4c69632767f49c62113727c402`. The engineering branch is preserved and was not rewritten. Because the review commit has a different SHA, exact-head qualification is still mandatory and earlier engineering-head results are not promoted as final-candidate evidence.
