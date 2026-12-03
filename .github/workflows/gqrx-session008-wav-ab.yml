@@ -1,0 +1,163 @@
+name: Gqrx Session 008 direct WAV A-B diagnostic
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/gqrx-session008-wav-ab.yml"
+      - "gqrx-1336/evidence/session-008/harness/receiver_wav_smoke_driver.cpp"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wav-ab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BASE_SHA: 5f5c9afc6f4d27eabdc45dcf2d9c050781de5555
+      CANDIDATE_SHA: 71970ea4b495e91298b0326cc5b86fc7f44a73e7
+    steps:
+      - name: Checkout mission repository
+        uses: actions/checkout@v7
+        with:
+          path: mission
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y \
+            cmake make pkg-config g++ \
+            libboost-dev libpulse-dev pulseaudio pulseaudio-utils \
+            libsndfile1-dev liblog4cpp5-dev liborc-0.4-dev \
+            gnuradio-dev gr-osmosdr \
+            qt6-base-dev libqt6svg6-dev libqt6svgwidgets6 libgl-dev \
+            python3
+
+      - name: Checkout exact base and candidate
+        uses: actions/checkout@v7
+        with:
+          repository: aprashnasuraj2-dev/gqrx
+          ref: ${{ env.BASE_SHA }}
+          path: base
+          fetch-depth: 0
+
+      - uses: actions/checkout@v7
+        with:
+          repository: aprashnasuraj2-dev/gqrx
+          ref: ${{ env.CANDIDATE_SHA }}
+          path: candidate
+          fetch-depth: 0
+
+      - name: Verify provenance
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          printf 'base=%s\n' "$(git -C base rev-parse HEAD)" | tee provenance.txt
+          printf 'candidate=%s\n' "$(git -C candidate rev-parse HEAD)" | tee -a provenance.txt
+          pkg-config --modversion gnuradio-runtime | tee -a provenance.txt
+          pkg-config --modversion gnuradio-osmosdr | tee -a provenance.txt
+
+      - name: Configure and build base/candidate
+        run: |
+          set -euo pipefail
+          for tree in base candidate; do
+            cmake -S "$tree" -B "build-$tree" \
+              -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+              -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+              -DLINUX_AUDIO_BACKEND:STRING=Pulseaudio \
+              2>&1 | tee "configure-$tree.log"
+            cmake --build "build-$tree" --parallel 4 2>&1 | tee "build-$tree.log"
+          done
+
+      - name: Generate deterministic fixture
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gqrx-fixture"
+          python3 mission/gqrx-1336/evidence/session-002/fixtures/generate_fixture.py \
+            --out "$RUNNER_TEMP/gqrx-fixture" --seconds 2.0 | tee fixture-generation.log
+
+      - name: Start isolated PulseAudio sink
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          pulseaudio --start
+          for i in $(seq 1 50); do
+            if pactl info >pulse-info.txt 2>&1; then break; fi
+            sleep .1
+          done
+          pactl load-module module-null-sink sink_name=gqrx_session8_wav_ab \
+            sink_properties=device.description=GqrxSession8WavAB | tee pulse-module.txt
+          pactl set-default-sink gqrx_session8_wav_ab
+
+      - name: Build A-B drivers
+        run: |
+          set -euo pipefail
+          for tree in base candidate; do
+            python3 mission/gqrx-1336/evidence/session-002/harness/build_driver.py \
+              --build "build-$tree" \
+              --source mission/gqrx-1336/evidence/session-008/harness/receiver_wav_smoke_driver.cpp \
+              --output "$PWD/wav-smoke-$tree"
+          done
+
+      - name: Run direct WAV control
+        run: |
+          set -euo pipefail
+          for tree in base candidate; do
+            "./wav-smoke-$tree" \
+              "$RUNNER_TEMP/gqrx-fixture/am_1khz.cf32" \
+              "$PWD/$tree.wav" \
+              >"wav-$tree.log" 2>&1
+            grep -F "receiver direct WAV smoke: PASS" "wav-$tree.log"
+          done
+
+          python3 - <<'PY' | tee wav-verdict.json
+          import json, wave
+          result={}
+          for name in ("base","candidate"):
+              with wave.open(name+".wav","rb") as w:
+                  result[name]={
+                      "channels":w.getnchannels(),
+                      "rate":w.getframerate(),
+                      "width":w.getsampwidth(),
+                      "frames":w.getnframes(),
+                  }
+          print(json.dumps(result,indent=2))
+          if result["base"]["frames"] == 0:
+              print("DIRECT_WAV_BASELINE_EMPTY")
+          elif result["candidate"]["frames"] == 0:
+              raise SystemExit("candidate-only direct WAV regression")
+          else:
+              print("DIRECT_WAV_A_B_PASS")
+          PY
+
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gqrx-session008-wav-ab
+          path: |
+            provenance.txt
+            configure-base.log
+            configure-candidate.log
+            build-base.log
+            build-candidate.log
+            fixture-generation.log
+            pulse-info.txt
+            pulse-module.txt
+            wav-smoke-base.compile.log
+            wav-smoke-base.link.log
+            wav-smoke-candidate.compile.log
+            wav-smoke-candidate.link.log
+            wav-base.log
+            wav-candidate.log
+            base.wav
+            candidate.wav
+            wav-verdict.json
+          if-no-files-found: warn
