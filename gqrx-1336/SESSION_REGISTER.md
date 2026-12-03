@@ -212,3 +212,8 @@ The source-chain helper candidate `dbe0bf3423063d33f24dfeba5954f675caf2b249` pas
 Current frozen production candidate is `4d80e4f10ed25027a42087d5e62bad4fcb2cf584`; management pin is `260fc86dcdf6d8984907e858df62e0aba3b11bb6`. A focused final audit closed microphone scheduler-cleanup lifetime, cleanup-pending reuse/attach, modulation validation, invalid-mode, and fault-shutdown RF-ordering defects. Exact run IDs and evidence status are recorded in `evidence/session-008/CURRENT_CANDIDATE_AUDIT.md`.
 
 All exact-head production and management qualification jobs are queued at this checkpoint. Therefore this candidate is NOT YET SOFTWARE-QUALIFIED. No hardware/RF or human-review claim is made. Code should remain frozen unless exact-head qualification or a concrete new audit finding requires a change.
+
+
+### Session 008 squash-ready review surface
+
+The engineering branch remains preserved at `4d80e4f10ed25027a42087d5e62bad4fcb2cf584`. A separate review branch `review/gqrx-1336-tx-support` was created at `933832a7bb7fd6e901ea7389589141313bd30b51`, directly on upstream `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`. Both commits have exact tree `443c5cc9cd5fa70c3a5901858a5cc5ddf3e98de0`. This removes the 168-commit engineering-history burden from the prospective PR without rewriting evidence history. Exact-SHA qualification was repinned to the review commit; no earlier SHA is promoted as final evidence. See `evidence/session-008/SQUASH_PROVENANCE.md`.
