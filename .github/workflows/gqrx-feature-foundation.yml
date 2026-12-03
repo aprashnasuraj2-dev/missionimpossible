@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CANDIDATE_SHA: 021c3863d7cab7dfac3631c5a3dbb9fc146b806c
+  CANDIDATE_SHA: a5ca4c8148d9b83ba950af4e958db37925d237e4
 
 jobs:
   linux-matrix:
@@ -192,7 +192,12 @@ jobs:
             gqrx_tx_settings_test \
             gqrx_tx_modulator_test \
             gqrx_tx_baseband_test \
-            gqrx_tx_audio_epoch_test 2>&1 | tee build-san.log
+            gqrx_tx_audio_epoch_test \
+            gqrx_tx_graph_session_test \
+            gqrx_tx_runtime_test \
+            gqrx_tx_audio_capture_test \
+            gqrx_remote_ptt_test \
+            gqrx_docktxctl_test 2>&1 | tee build-san.log
 
       - name: Run foundation tests under sanitizers
         shell: bash
