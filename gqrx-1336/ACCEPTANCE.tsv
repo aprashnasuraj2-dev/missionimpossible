@@ -1,0 +1,71 @@
+ID	Priority	Requirement	Verification artifact / pass condition	Status
+P0-01	Gate	Pin upstream and fork	API SHA/tree matching then local checkout verification	OBSERVED_API
+P0-02	Gate	Bounty open and eligibility	Live listing, exact restrictions, creator resolution	PARTIAL
+P0-03	Gate	Competing submissions	All discovered PR states, reviews and merge search	PARTIAL
+P0-04	Gate	Style, license, dependency audit	Pinned source inventory and CI matrix	PARTIAL
+P0-05	Gate	Human contribution	Actual human design/implementation log and review	NOT_RUN
+P1-01	Gate	Qt5 baseline	Real configure/build/test logs	BLOCKED
+P1-02	Gate	Qt6 baseline	Real configure/build/test logs	BLOCKED
+P1-03	Gate	Backend matrix	PulseAudio/PortAudio/Gr-audio build and smoke logs where supported	NOT_RUN
+P1-04	Gate	RX baseline	Deterministic fixtures, audio/recording/UDP/FFT/state traces	NOT_RUN
+P1-05	Gate	Test discovery	Inventory; no-tests gap explicit	NOT_RUN
+P1-06	Gate	Adjacent reproducers	Per-issue steps, actual outcome, root cause evidence	NOT_RUN
+ARC-01	Gate	Lifecycle call graph	Ownership, locks, callback lifetime and cancellation map	NOT_RUN
+ARC-02	Gate	Driver feasibility	Installed headers, libraries, sink factories, supported args	NOT_RUN
+ARC-03	Gate	Shared vs separate graph	Design tradeoff and human approval	PARTIAL
+ARC-04	Gate	Bounded queues	Document maximum bytes/time per queue and backpressure policy	NOT_RUN
+ARC-05	Gate	Identity invariants	One selected device, no default fallback, explicit fault state	NOT_RUN
+TX-01	Required	AM	Actual GNU Radio output; envelope/depth/distortion/clipping metrics	NOT_RUN
+TX-02	Required	USB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
+TX-03	Required	LSB	Wanted/unwanted sideband and carrier metrics	NOT_RUN
+TX-04	Required	NFM	Deviation and occupied bandwidth measurements	NOT_RUN
+TX-05	Required	Rate conversion	Reference waveform across supported sample rates; invalid rejected	NOT_RUN
+TX-06	Required	Gain validation	Finite/range checks and clipping behavior	NOT_RUN
+TX-07	Required	Epoch isolation	Distinct audio fixtures, no stale sample replay in software	NOT_RUN
+DEV-01	Required	USRP via UHD	Exact selection, real sink build; conducted physical qualification separate	NOT_RUN
+DEV-02	Required	HackRF One	Exclusive ownership, real sink build, physical handoff checks	NOT_RUN
+DEV-03	Required	PlutoSDR	Backend identity and real sink build, conducted qualification	NOT_RUN
+DEV-04	Required	RX-only rejection	Unsupported selected radio never invokes any TX sink	NOT_RUN
+DEV-05	Required	Multi-device identity	Ambiguous/missing/reordered device denied; no wrong-radio activation	NOT_RUN
+DEV-06	Required	Capability enumeration	Unavailable backend/gain/telemetry represented honestly	NOT_RUN
+DEV-07	Required	Ownership release	No conflicting handles; source/sink destruction verified	NOT_RUN
+DEV-08	Required	Device disconnect	Safe cancellation/lockout; no false recovery report	NOT_RUN
+GUI-01	Required	PTT GUI	Press/release/disabled state, visible actual state	NOT_RUN
+GUI-02	Required	Keyboard PTT	Auto-repeat, focus loss, release and shortcut conflict tests	NOT_RUN
+GUI-03	Required	Default disabled	Fresh and legacy profiles start RX-only; never persist keyed state	NOT_RUN
+GUI-04	Required	Disable/hide TX	Per-device disable, RX-only hidden, reject remote enable	NOT_RUN
+GUI-05	Required	Mic/input and TX gain	Capability-based bounds and settings round trip	NOT_RUN
+GUI-06	Conditional	Telemetry	Supported TX power/ALC/SWR only; unavailable not fabricated	NOT_RUN
+GUI-07	Required	Responsive UI	Event-loop timing under transitions and failures	NOT_RUN
+RPC-01	Required	Hamlib PTT	Correct query/set and long forms; error on failure	NOT_RUN
+RPC-02	Required	Supported levels	Correct units/ranges and unsupported errors	NOT_RUN
+RPC-03	Required	Ownership arbitration	Local/remote contention, disconnect and cancellation	NOT_RUN
+RPC-04	Required	Existing protocol	Regression of RX commands and replies	NOT_RUN
+LIFE-01	Required	Startup/shutdown	No spontaneous TX; window close during TX tests	NOT_RUN
+LIFE-02	Required	Transitions	Repeated successful/failed cycles and invariant trace	NOT_RUN
+LIFE-03	Required	Exceptions	Inject each acquire/start/stop/release/restore failure	NOT_RUN
+LIFE-04	Required	Audio loss/timeout	Cancel TX, recover or lock out with explicit fault	NOT_RUN
+LIFE-05	Required	Stale callbacks	Generation/cancellation tests; no after-destroy use	NOT_RUN
+LIFE-06	Required	Dropped samples	Marker continuity and latency distributions; software vs physical distinct	NOT_RUN
+LIFE-07	Required	Uncertain teardown	No false RF-off or RX restored assertion; reject rekey	NOT_RUN
+LIFE-08	Required	Concurrency	Repeated competing state events; deadlock and race checks	NOT_RUN
+REG-01	Required	RX state restoration	Frequency, mode, filter, gain, audio, run state vs baseline	NOT_RUN
+REG-02	Required	Recording/streaming	WAV, I/Q and UDP behavior; document during TX policy	NOT_RUN
+REG-03	Required	RX-only paths	No additional hardware acquisition, regressions or UI controls	NOT_RUN
+ISS-1445-01	Candidate	SoapyRemote crash baseline	Reproduce demod/Rec/UDP transitions on real or defensible fixture	NOT_RUN
+ISS-1445-02	Candidate	Shared lifecycle fix	Causal graph teardown trace, before/after; verify reconnect and no drops	NOT_RUN
+ISS-1467-01	Candidate	Save As live RX state	Before/after mode and audio independent of TX	NOT_RUN
+ISS-1467-02	Candidate	Audio gain persistence	Actual config round-trip across values and profiles	NOT_RUN
+ISS-1442-01	Candidate	Remote frequency semantics	Distinguish tuning offset from intended center behavior	NOT_RUN
+BUILD-01	Required	Portable candidate	Exact Qt/GNU Radio/platform matrix and failures/skips	NOT_RUN
+SAN-01	Required	ASan/UBSan	Real TX path test logs; no unexplained findings	NOT_RUN
+SAN-02	Conditional	TSan	Supported runner, known third-party findings separated	NOT_RUN
+REV-01	Gate	Hostile review	All high-severity findings fixed or blocked	NOT_RUN
+REV-02	Gate	Minimal diff and attribution	Per-commit proof, style/license audit	NOT_RUN
+HW-01	Gate	USRP physical	Conducted RF capture and device-specific measured T/R behavior	NOT_RUN
+HW-02	Gate	HackRF physical	Conducted RF capture and exclusive ownership/turnaround	NOT_RUN
+HW-03	Gate	Pluto physical	Conducted RF capture and buffer/teardown checks	NOT_RUN
+HW-04	Gate	Correct physical device and RF-off	Qualified human measurements, no over-air emissions	NOT_RUN
+HAND-01	Gate	Reproducible handoff	Final SHA, patch series, evidence manifest, known limitations	NOT_RUN
+HAND-02	Gate	Human eligibility and authorship	Creator resolution, meaningful human contribution, personal sign-off if needed	NOT_RUN
+HAND-03	Gate	PR scope and disclosure	Only proven issue closures, AI assistance, precise hardware limits	NOT_RUN
