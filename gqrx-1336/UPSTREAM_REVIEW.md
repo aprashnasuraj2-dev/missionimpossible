@@ -40,3 +40,19 @@ Public creator-side defect lessons only, with no code copied: RX-only TX must fa
 
 ### Style, CI and tests
 The pinned tree contains no CONTRIBUTING file, .editorconfig, clang-format file, test directory, `enable_testing()` or `add_test()`. Upstream CMake exposes FORCE_QT5/FORCE_QT6, explicit Linux audio backend selection and warning flags. Exact-base upstream CI run `45264932710` succeeds across all 12 Linux combinations (Ubuntu 20.04/22.04/24.04/26.04 × PulseAudio/PortAudio/Gr-audio), plus Windows and four macOS combinations. Upstream CI has no behavioral test step; zero discovered tests is a coverage gap, not a behavioral pass.
+
+
+## Recent accepted-patch norms — 2026-12-03 audit
+
+Four recent merged changes were inspected for scope/review behavior:
+
+| PR | Merged | Author | Scope | Observed maintainer lesson |
+|---|---|---|---|---|
+| #1473 Update CI | 2026-10-27 | argilo | 2 workflow files, +31/-26 | Maintainer explicitly waited on an upstream runner-image problem, applied the documented workaround, and merged only after CI passed. |
+| #1459 FFT/waterfall invalid-range fallback | 2026-08-06 | argilo | 2 files, +9/-2 | Very narrow behavior fix plus news entry. |
+| #1447 AppStream metadata update | 2026-03-13 | AsciiWolf | 1 metadata file, -4 | Small, isolated metadata-only change. |
+| #1444 metadata small fixes | 2026-01-05 | ghost | 2 files, +3/-2 | Maintainer held the PR while AppStream validation / unrelated CI problems were unresolved rather than merging around red CI. |
+
+No formal GitHub review objects were present on these four sampled merged PRs. The useful signal is therefore merge behavior and maintainer timeline comments, not an assumed review-template requirement.
+
+Inference for this mission: upstream favors narrow, evidence-backed diffs and is willing to hold changes until CI/infrastructure ambiguity is resolved. A large TX PR therefore needs unusually strong internal decomposition, explicit evidence for each subsystem, and no unrelated issue bundling merely to increase scope.
