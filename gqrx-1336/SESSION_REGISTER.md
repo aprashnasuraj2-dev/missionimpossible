@@ -71,3 +71,16 @@ Mission run 47027433965 contained a workflow-definition corruption introduced wh
 The repaired workflow used '(cd build && ctest -N)' and '(cd build && ctest --output-on-failure)' and fails hard on Total Tests: 0. Qualification run 47027550591 completed success across all six combinations. Every job checked out ce94b923fa249d476adcf229298ba456fcdb79b9, built target gqrx, reported Total Tests: 3, executed all three tests successfully and uploaded a retained evidence artifact. No TEST_CHECK failure appeared. Exact job IDs and artifact digests are in evidence/session-005/CANDIDATE_QUALIFICATION.md.
 Scope conclusion: current dependency-free TX foundations/settings/DSP oracles plus their test integration are Linux build-qualified on the practical Qt5/Qt6 × three-audio-backend matrix. This is not evidence that an actual GNU Radio TX graph exists, transmits, meets latency/sample-boundary requirements, works on Windows/macOS, or passes any physical SDR gate. BUILD-01 remains PARTIAL.
 Exact next gate: finish exact-base software RX runtime qualification, then only proceed to GNU Radio-dependent production integration if baseline behavior and source/recording lifecycle evidence are sufficient.
+
+
+## Session 002 runtime closure addendum — exact software baseline
+Date 2026-12-03. Operator: AI-assisted execution; no human code contribution or physical SDR validation claimed.
+Exact upstream/fork base remained `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555` / tree `71e09e4cb27cc2e036c9f1c500dcd6db136aed86`. Fork master was not modified.
+
+Hosted baseline workflow run `47038060823`, job `144019173659`, completed successfully on Ubuntu 24.04.5 with GCC 13.3.0, CMake 3.31.6, GNU Radio 3.10.9, gr-osmosdr 0.2.0.0 and Qt 6.4.2. Artifact `15686721605` is 957012 bytes with digest `sha256:f3806fbeb79b098e30c9150423d43d02b1d7508195b9d59183225c286dedf196`. Compact raw textual evidence is persisted in `evidence/session-002/runtime/run-47038060823/`.
+
+Actual runtime coverage: real pinned Gqrx file-source startup; DSP and remote frequency/mode/audio controls; IQ recording; WAV recording; UDP streaming; A→B→A source change with 1 kHz→2 kHz→1 kHz FFT signatures; current-version Save As state preservation; clean exit. P1-04 is promoted to PASS_SOFTWARE. Upstream still has no meaningful behavioral CTest/QTest suite, so the zero-test gap remains explicit.
+
+The corrected #1467 reproducer used a profile with no configversion, selected USB/2700 live and performed Save As. Before: DSP=1, F=100010000, USB/2700, AF=-12.5. After: DSP=1, F=100010000, OFF/0, AF=-12.5. The issue is therefore reproduced, but excluded from the TX combined PR because its configuration migration/reload root is unrelated and PR #1471 already exists. #1445 remains deferred without a fresh current-stack SoapyRemote/hardware reproduction. #1442 remains excluded as intended semantics.
+
+No production implementation was created as part of this baseline closure. Existing feature branch head `ce94b923fa249d476adcf229298ba456fcdb79b9` is being separately requalified with a full hosted matrix before any further production edits.
