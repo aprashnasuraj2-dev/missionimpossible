@@ -7,7 +7,7 @@ on:
       - ".github/workflows/gqrx-feature-foundation.yml"
 
 env:
-  CANDIDATE_SHA: 74105b7480461d6b4e549e73e697d1f98f9ead74
+  CANDIDATE_SHA: 0cbb5bf8d13b2d4cdda35529cf9647ccaab61181
 
 jobs:
   linux-matrix:
@@ -106,6 +106,7 @@ jobs:
             ctest -N 2>&1 | tee ../ctest-inventory.txt
             grep -Eq 'Total Tests: 4$' ../ctest-inventory.txt
             ctest --output-on-failure 2>&1 | tee ../ctest.log
+            ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics.log
           )
 
       - name: Validate package metadata
@@ -127,6 +128,7 @@ jobs:
             build.log
             ctest-inventory.txt
             ctest.log
+            tx-modulator-metrics.log
           if-no-files-found: error
           retention-days: 90
 
@@ -194,6 +196,7 @@ jobs:
             ctest -N 2>&1 | tee ../ctest-san-inventory.log
             grep -Eq 'Total Tests: 4$' ../ctest-san-inventory.log
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
+            ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics-san.log
           )
 
       - name: Upload sanitizer evidence
@@ -205,5 +208,6 @@ jobs:
             build-san.log
             ctest-san-inventory.log
             ctest-san.log
+            tx-modulator-metrics-san.log
           if-no-files-found: error
           retention-days: 90
