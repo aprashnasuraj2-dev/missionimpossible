@@ -1,0 +1,16 @@
+Thu Dec  3 04:51:45 UTC 2026
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HEAD=5f5c9afc6f4d27eabdc45dcf2d9c050781de5555
+TREE=71e09e4cb27cc2e036c9f1c500dcd6db136aed86
+cmake version 3.31.6
+c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+gnuradio-runtime=3.10.9
+gnuradio-osmosdr=0.2.0.0
+QMake version 3.1
+Using Qt version 6.4.2 in /usr/lib/x86_64-linux-gnu
