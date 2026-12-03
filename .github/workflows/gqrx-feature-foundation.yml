@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CANDIDATE_SHA: 188ec651964d81e9e8afb61318218ba3223516fd
+  CANDIDATE_SHA: 419d2f6756674fb548e136b403d59dc8643b752c
 
 jobs:
   linux-matrix:
@@ -108,7 +108,7 @@ jobs:
           (
             cd build
             ctest -N 2>&1 | tee ../ctest-inventory.txt
-            grep -Eq 'Total Tests: 10$' ../ctest-inventory.txt
+            grep -Eq 'Total Tests: 11$' ../ctest-inventory.txt
             ctest --output-on-failure 2>&1 | tee ../ctest.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics.log
@@ -204,7 +204,7 @@ jobs:
           (
             cd build-san
             ctest -N 2>&1 | tee ../ctest-san-inventory.log
-            grep -Eq 'Total Tests: 10$' ../ctest-san-inventory.log
+            grep -Eq 'Total Tests: 11$' ../ctest-san-inventory.log
             ctest --output-on-failure 2>&1 | tee ../ctest-san.log
             ./tests/gqrx_tx_modulator_test 2>&1 | tee ../tx-modulator-metrics-san.log
             ./tests/gqrx_tx_baseband_test 2>&1 | tee ../tx-rate-metrics-san.log
