@@ -71,3 +71,17 @@ These are software-baseband measurements at the 48 kHz modulation domain. They a
 Candidate `7fedd50bbf47c37443bae69f5cc09f4ed36d4d80` full-built on the 12-cell Linux Qt5/Qt6 × audio-backend matrix and passed five CTests plus ASan+UBSan. The rate converter preserved the 1 kHz USB reference with >40 dB opposite-sideband and carrier suppression at every tested rate: 48 kHz, 96 kHz, 480 kHz, 1.92 MHz and 2.4 MHz.
 
 However, finite-input output counts prove that scheduler/filter completion is not an implicit burst drain. The worst observed case is 96 kHz: 16,384 actual vs 19,200 nominal output samples, 2,816 missing (14.67%). Therefore this run is positive steady-state rate-conversion evidence but negative burst-boundary evidence. It must not be cited as proof that PTT release preserves all final audio samples.
+
+## Session 006 burst-drain closure — run 47046630892
+
+Exact candidate 3bd22379b800f32dfa14a1afd8db66aa8198567d passed the 12-cell Linux Qt5/Qt6 x audio-backend matrix plus ASan+UBSan with five CTests. The test appends a derived zero drain after a finite USB payload, requires at least a full payload-equivalent output duration, injects an end marker into the last 16 payload samples, verifies non-zero post-boundary energy, and requires final complex magnitude <=0.001. Observed final magnitude was 0 at 48 kHz, 96 kHz, 480 kHz, 1.92 MHz and 2.4 MHz. This closes the previously observed software truncation counterexample; it does not qualify driver/device buffers or physical RF shutdown.
+
+The failed precursor runs are retained as evidence: 47045492204 and 47045936928 failed the stronger drain conditions, with the latter showing final-tail peak 0.0027494 at 48 kHz. Thresholds were not relaxed to make the candidate pass; the implementation/scheduling contract was changed and rerun.
+
+## Session 006 fail-closed sink boundary — run 47047402246
+
+Exact candidate 305ff7dce3f5244abdfd0fa6e78b85e4c5063e76 passed all 12 Linux matrix cells plus ASan+UBSan with exactly five CTests. Representative Qt5 evidence is Ubuntu 20.04 / CMake 3.16.3 / Qt 5.12.8; representative Qt6 evidence is Ubuntu 22.04 / CMake 3.22.1 / Qt 6.2.4. The sanitizer job built and ran gqrx_tx_foundation_test including tx_sink_session.cpp with no inspected ASan/UBSan finding.
+
+Run 47046958592 is retained as negative portability evidence: the first sink-boundary candidate failed on newer GNU Radio linkers with a DSO-missing-from-command-line error while Ubuntu 20.04 succeeded transitively. The explicit link dependency in 305ff7dce3f5244abdfd0fa6e78b85e4c5063e76 resolves that inconsistency.
+
+Software acceptance proven by the final run: pre-open rejection of RX-only/empty/mixed/index-only identities without a factory call; exact normalized descriptors for UHD/HackRF/Soapy Pluto; validation of actual returned rate/frequency/gain; required manual gain mode and finite ordered gain limits; rejection of invalid normalized gain/settings; and uncertain classification for any failure after hardware may have been touched. No physical radio was opened in these tests, so DEV-01/02/03/07/08 and all RF-off claims remain unqualified.
