@@ -193,3 +193,10 @@ Next engineering gate after current-head qualification: implement a transactiona
 ### Session 008 live-upstream recheck
 
 Live upstream `master` remains exactly the pinned base `5f5c9afc6f4d27eabdc45dcf2d9c050781de5555`, so no rebase is required before the current runtime-lifecycle work. Issue #1336 remains open. Its current discussion continues to make maintainability, burst/tail correctness, latency, device-specific behavior and honest RF limitations central; the bounty owner additionally rejects fully vibe-coded submissions and prefers human developers with hardware experience. P0-05/HAND-02 therefore remain open final-submission gates. No upstream interaction was performed.
+
+
+### Session 008 prerequisite promotion
+
+Strict workflow run `47052718763` finished 13/13 successful jobs for exact production head `379eeac99f4d815b2f49b1ade767048f727a7da3`. Every raw job log contains the exact candidate SHA, exactly six discovered tests and six passing tests; the dedicated sanitizer job contains no ASan/UBSan diagnostic. Native Build run `47052196590` also succeeded on AppImage, Windows and both macOS architectures, with non-fatal unsigned-bundle codesign verification messages retained for macOS x86_64.
+
+Therefore `379eeac...` becomes the new fully software-qualified component candidate. This does not close runtime lifecycle, hardware, human-contribution or PR-readiness gates. The next production increment is the already-evidenced receiver descriptor-truth correction before implementing the transactional RX handoff.

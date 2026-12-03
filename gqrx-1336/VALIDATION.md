@@ -112,3 +112,14 @@ New production increments since the last fully qualified head:
 Current-head push workflows are CI `47052196596` and Build `47052196590`. At this checkpoint both were queued. Therefore no build, CTest, sanitizer, Windows, macOS or Linux result is credited for these increments yet. The six-CTest qualification at `e911b5d5602117f04a90e25817d7771ffce95c5e` remains the last complete candidate evidence.
 
 Required qualification before promotion: inspect exact-head job logs, require the expected six-test inventory, prove the foundation test actually executes the new sink-block and preflight paths, inspect the ASan+UBSan execution for real target/test invocation and findings, and separate platform build-only evidence from Linux behavioral CTest evidence.
+
+
+## Session 008 prerequisite qualification complete
+
+Exact production head `379eeac99f4d815b2f49b1ade767048f727a7da3` is now software-qualified for its implemented component scope.
+
+Strict run `47052718763` completed all 13 jobs successfully: the 12 Linux Qt/audio cells plus the dedicated Ubuntu 24.04 ASan+UBSan job. Raw logs for every job were checked against the exact SHA, the required six-test inventory, and `100% tests passed, 0 tests failed out of 6`. The sanitizer log contains no ASan/UBSan diagnostic.
+
+Production Build run `47052196590` also completed successfully for AppImage, macOS arm64, macOS x86_64 and Windows. The macOS x86_64 packaging log contains non-fatal codesign verification errors for an unsigned bundle/dependency even though the job succeeds; this is recorded rather than hidden.
+
+Qualification boundary: this promotes the current audio-prefill, owned-sink-block and side-effect-free-preflight increments. The complete RX↔TX runtime handoff, microphone capture, UI/RPC, and physical SDR behavior remain unimplemented or unverified.
