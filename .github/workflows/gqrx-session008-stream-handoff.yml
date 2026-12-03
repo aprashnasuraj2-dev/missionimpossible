@@ -1,4 +1,4 @@
-name: Gqrx Session 008 WAV UDP handoff runtime
+name: Gqrx Session 008 WAV policy and UDP IQ handoff runtime
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      CANDIDATE_SHA: f898a9d1690302a21b0b198be671b4afafb2a2ca
+      CANDIDATE_SHA: d0f2231dc6f358588d15ac81510b8e97e004dea2
     steps:
       - name: Checkout mission repository
         uses: actions/checkout@v7
@@ -109,17 +109,18 @@ jobs:
             --source mission/gqrx-1336/evidence/session-008/harness/receiver_stream_handoff_driver.cpp \
             --output "$PWD/receiver_stream_handoff_driver"
 
-      - name: Exercise WAV and UDP continuity across handoff
+      - name: Exercise WAV rejection policy and UDP IQ handoff continuity
         shell: bash
         run: |
           set -euo pipefail
           EVENTS="$RUNNER_TEMP/gqrx-fixture/stream-events"
-          WAV="$RUNNER_TEMP/gqrx-fixture/handoff.wav"
+          WAV="$RUNNER_TEMP/gqrx-fixture/rejected-handoff.wav"
+          IQ="$RUNNER_TEMP/gqrx-fixture/handoff-iq.raw"
           mkdir -p "$EVENTS"
 
           "$PWD/receiver_stream_handoff_driver" \
             "$RUNNER_TEMP/gqrx-fixture/am_1khz.cf32" \
-            "$WAV" 7366 "$EVENTS" \
+            "$WAV" "$IQ" 7366 "$EVENTS" \
             >receiver-stream-handoff.log 2>&1 &
           DRIVER_PID=$!
 
@@ -136,35 +137,48 @@ jobs:
             return 1
           }
 
-          wait_file "$EVENTS/pre-ready"
-          python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
-            --port 7366 --seconds 0.8 --out pre-udp.json >pre-udp.log 2>&1 &
-          PRE_PID=$!
-          wait "$PRE_PID"
-          touch "$EVENTS/pre-go"
+          capture_phase() {
+            local ready="$1"
+            local go="$2"
+            local seconds="$3"
+            local out="$4"
+            local log="$5"
+            wait_file "$EVENTS/$ready"
+            python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
+              --port 7366 --seconds "$seconds" --out "$out" >"$log" 2>&1 &
+            local pid=$!
+            wait "$pid"
+            touch "$EVENTS/$go"
+          }
 
-          wait_file "$EVENTS/post-ready"
-          python3 mission/gqrx-1336/evidence/session-002/fixtures/udp_capture.py \
-            --port 7366 --seconds 0.8 --out post-udp.json >post-udp.log 2>&1 &
-          POST_PID=$!
-          wait "$POST_PID"
-          touch "$EVENTS/post-go"
+          capture_phase wav-pre-ready wav-pre-go 0.20 wav-pre-udp.json wav-pre-udp.log
+          capture_phase wav-post-ready wav-post-go 0.80 wav-post-udp.json wav-post-udp.log
+          capture_phase handoff-pre-ready handoff-pre-go 0.20 handoff-pre-udp.json handoff-pre-udp.log
+          capture_phase handoff-post-ready handoff-post-go 0.80 handoff-post-udp.json handoff-post-udp.log
 
           wait "$DRIVER_PID"
-          grep -F "receiver WAV+UDP handoff runtime: PASS" receiver-stream-handoff.log
+          grep -F "active WAV handoff preflight rejected without RX mutation: PASS" receiver-stream-handoff.log
+          grep -F "receiver UDP+IQ handoff runtime: PASS" receiver-stream-handoff.log
           test -s "$WAV"
-          cp "$WAV" handoff.wav
+          test -s "$IQ"
+          cp "$WAV" rejected-handoff.wav
+          cp "$IQ" handoff-iq.raw
 
           python3 mission/gqrx-1336/evidence/session-008/harness/analyze_stream_handoff.py \
-            --pre pre-udp.json --post post-udp.json --wav handoff.wav \
+            --wav-pre wav-pre-udp.json \
+            --wav-post wav-post-udp.json \
+            --handoff-pre handoff-pre-udp.json \
+            --handoff-post handoff-post-udp.json \
+            --wav rejected-handoff.wav \
+            --iq handoff-iq.raw \
             2>&1 | tee stream-handoff-analysis.log
-          grep -F "WAV and UDP resumed after RX handoff: PASS" stream-handoff-analysis.log
+          grep -F "WAV rejection policy and UDP+IQ handoff continuity: PASS" stream-handoff-analysis.log
 
       - name: Package raw evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gqrx-session008-stream-handoff
+          name: gqrx-session008-stream-policy-handoff
           path: |
             provenance.txt
             configure.log
@@ -176,10 +190,15 @@ jobs:
             receiver_stream_handoff_driver.link.log
             receiver_stream_handoff_driver.commands.txt
             receiver-stream-handoff.log
-            pre-udp.json
-            pre-udp.log
-            post-udp.json
-            post-udp.log
-            handoff.wav
+            wav-pre-udp.json
+            wav-pre-udp.log
+            wav-post-udp.json
+            wav-post-udp.log
+            handoff-pre-udp.json
+            handoff-pre-udp.log
+            handoff-post-udp.json
+            handoff-post-udp.log
+            rejected-handoff.wav
+            handoff-iq.raw
             stream-handoff-analysis.log
           if-no-files-found: warn

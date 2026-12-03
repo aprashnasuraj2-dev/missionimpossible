@@ -38,15 +38,24 @@ bool touch(const std::filesystem::path &path)
     return static_cast<bool>(out);
 }
 
+bool sync_capture(const std::filesystem::path &events,
+                  const char *ready,
+                  const char *go)
+{
+    if (!touch(events / ready))
+        return false;
+    return wait_for_file(events / go, std::chrono::seconds(10));
+}
+
 } // namespace
 
 int main(int argc, char **argv)
 {
-    if (argc != 5)
+    if (argc != 6)
     {
         std::cerr
             << "usage: receiver_stream_handoff_driver "
-            << "<fixture> <wav> <udp-port> <events-dir>\n";
+            << "<fixture> <wav> <iq-recording> <udp-port> <events-dir>\n";
         return 64;
     }
 
@@ -55,8 +64,9 @@ int main(int argc, char **argv)
 
     const std::string dev = descriptor(argv[1]);
     const std::string wav = argv[2];
-    const int udp_port = std::stoi(argv[3]);
-    const std::filesystem::path events = argv[4];
+    const std::string iq_recording = argv[3];
+    const int udp_port = std::stoi(argv[4]);
+    const std::filesystem::path events = argv[5];
 
     std::filesystem::create_directories(events);
 
@@ -67,10 +77,6 @@ int main(int argc, char **argv)
             return 2;
         if (rx.set_rf_freq(100000000.0) != receiver::STATUS_OK)
             return 3;
-        // Use the recorder mode already proven by the pinned baseline
-        // runtime. The fixture has a 1 kHz AM sideband, so a positive SSB
-        // passband provides deterministic audio while keeping this test
-        // focused on WAV/UDP continuity across source ownership handoff.
         if (rx.set_demod(receiver::RX_DEMOD_SSB, true) != receiver::STATUS_OK)
             return 4;
         if (rx.set_filter(300.0, 3000.0,
@@ -79,57 +85,109 @@ int main(int argc, char **argv)
         rx.set_af_gain(-12.5f);
         rx.start();
 
+        // Phase 1: active WAV recording is an explicit TX-preflight denial.
+        // Keep the pre-rejection interval deliberately short, then prove both
+        // the RX stream and WAV recorder continue after the rejected snapshot.
         if (rx.start_audio_recording(wav) != receiver::STATUS_OK)
             return 6;
         if (rx.start_udp_streaming("127.0.0.1", udp_port, false) !=
             receiver::STATUS_OK)
             return 7;
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        if (!touch(events / "pre-ready"))
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (!sync_capture(events, "wav-pre-ready", "wav-pre-go"))
             return 8;
-        if (!wait_for_file(events / "pre-go", std::chrono::seconds(10)))
+
+        receiver::input_source_state denied_state;
+        std::string error;
+        if (rx.snapshot_input_source(denied_state, error))
+        {
+            std::cerr << "WAV-active snapshot unexpectedly succeeded\n";
             return 9;
+        }
+        if (error != "TX handoff is disabled while RX WAV recording is active")
+        {
+            std::cerr << "unexpected WAV-active rejection: " << error << "\n";
+            return 10;
+        }
+        if (!rx.is_recording_audio())
+        {
+            std::cerr << "WAV recorder stopped during rejected preflight\n";
+            return 11;
+        }
+        if (rx.get_input_device() != dev ||
+            std::abs(rx.get_rf_freq() - 100000000.0) > 1.0)
+        {
+            std::cerr << "RX source changed during rejected WAV preflight\n";
+            return 12;
+        }
+
+        if (!sync_capture(events, "wav-post-ready", "wav-post-go"))
+            return 13;
+
+        if (rx.stop_udp_streaming() != receiver::STATUS_OK)
+            return 14;
+        if (rx.stop_audio_recording() != receiver::STATUS_OK)
+            return 15;
+        if (rx.is_recording_audio())
+            return 16;
+
+        std::cout << "active WAV handoff preflight rejected without RX mutation: PASS\n";
+
+        // Phase 2: with WAV inactive, the supported handoff keeps UDP and
+        // direct I/Q recording alive across source release/reacquisition.
+        if (rx.start_iq_recording(iq_recording) != receiver::STATUS_OK)
+            return 17;
+        if (rx.start_udp_streaming("127.0.0.1", udp_port, false) !=
+            receiver::STATUS_OK)
+            return 18;
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (!sync_capture(events, "handoff-pre-ready", "handoff-pre-go"))
+            return 19;
 
         receiver::input_source_state state;
-        std::string error;
+        error.clear();
         if (!rx.snapshot_input_source(state, error))
         {
-            std::cerr << "snapshot failed: " << error << "\n";
-            return 10;
+            std::cerr << "snapshot failed with WAV inactive: " << error << "\n";
+            return 20;
+        }
+        if (!state.was_running || !state.recording_iq)
+        {
+            std::cerr << "snapshot lost running/IQ-recording state\n";
+            return 21;
         }
 
         rx.stop();
         if (!rx.release_input_source(state, error))
         {
             std::cerr << "release failed: " << error << "\n";
-            return 11;
+            return 22;
         }
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
         if (rx.restore_input_source(state, error) !=
             receiver::source_acquire_result::acquired)
         {
             std::cerr << "restore failed: " << error << "\n";
-            return 12;
+            return 23;
         }
         if (state.was_running)
             rx.start();
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        if (!touch(events / "post-ready"))
-            return 13;
-        if (!wait_for_file(events / "post-go", std::chrono::seconds(10)))
-            return 14;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (!sync_capture(events, "handoff-post-ready", "handoff-post-go"))
+            return 24;
 
         if (rx.stop_udp_streaming() != receiver::STATUS_OK)
-            return 15;
-        if (rx.stop_audio_recording() != receiver::STATUS_OK)
-            return 16;
+            return 25;
+        if (rx.stop_iq_recording() != receiver::STATUS_OK)
+            return 26;
         rx.stop();
 
-        std::cout << "receiver WAV+UDP handoff runtime: PASS\n";
+        std::cout << "receiver UDP+IQ handoff runtime: PASS\n";
         return 0;
     }
     catch (const std::exception &e)
